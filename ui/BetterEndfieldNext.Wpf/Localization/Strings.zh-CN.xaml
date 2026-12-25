@@ -17,6 +17,7 @@
     <sys:String x:Key="Loc.Camera.Follow">跟随人物移动时保持镜头方向。切换角色或传送后重新定位，运镜播放时暂停跟随。</sys:String>
     <sys:String x:Key="Loc.Camera.Global">仅影响普通主相机。自由视角和导入运镜保留各自的视野。关闭后，游戏会在下次更新相机时恢复原视野。</sys:String>
     <sys:String x:Key="Loc.Camera.FirstPerson">按设定的热键（默认主键盘减号 -）进入或退出第一人称视角。视点跟随当前角色头部，支持自动隐藏头部模型与填补颈部开口。若同时启用会客室媒体屏，建议错开两者热键。</sys:String>
+    <sys:String x:Key="Loc.Camera.SilverThirdPerson">类似《白银之城》的近景越肩第三人称视角（默认热键 F7）：人物自然偏向画面左侧，支持一键预设、实时三轴机位微调、左右肩平滑切换、仰拍平滑拉近与智能防穿墙，同时保留原生第三人称操作与正面观察自由度。</sys:String>
     <sys:String x:Key="Loc.Outline.Hotkey">显示 / 隐藏角色描边快捷键</sys:String>
     <sys:String x:Key="Loc.Outline.Slot">{0} 号位</sys:String>
     <sys:String x:Key="Loc.Outline.Color">选择描边颜色</sys:String>

@@ -54,6 +54,7 @@ internal static class BePageSchemaBuilder
         if (mod.PauseGameInFreeCamera) parts.Add("暂停世界");
         if (mod.FreeCameraExtras.GlobalFovEnabled) parts.Add("全局视野");
         if (mod.FreeCameraExtras.FirstPersonEnabled) parts.Add("第一人称");
+        if (mod.FreeCameraExtras.SilverThirdPersonEnabled) parts.Add("白银之城第三视角");
         if (mod.FreeCameraExtras.MmdEnabled) parts.Add("MMD");
         return parts.Count > 0 ? string.Join(" · ", parts) : "未激活子项";
     }
@@ -175,7 +176,22 @@ internal static class BePageSchemaBuilder
                                 new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonFillNeckHole", Label = "填补颈部开口", Type = "toggle", Value = J(ex.FirstPersonFillNeckHole) },
                                 new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonNeckPlugScale", Label = "颈口识别范围", Type = "slider", Value = J(ex.FirstPersonNeckPlugScale), Min = 0.2, Max = 3.0, Step = 0.1 },
                                 new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonSideLookLimit", Label = "侧看角度上限", Type = "slider", Value = J(ex.FirstPersonSideLookLimit), Min = 30.0, Max = 170.0, Step = 5.0, Unit = "°" },
-                                new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonTurnSpeed", Label = "静止转身速度", Type = "slider", Value = J(ex.FirstPersonTurnSpeed), Min = 30.0, Max = 1080.0, Step = 10.0, Unit = "°/s" }
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonTurnSpeed", Label = "静止转身速度", Type = "slider", Value = J(ex.FirstPersonTurnSpeed), Min = 30.0, Max = 1080.0, Step = 10.0, Unit = "°/s" },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonEnabled", Label = "启用白银之城第三视角", Type = "toggle", Value = J(ex.SilverThirdPersonEnabled), Pills = ["实时"] },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonDefaultActive", Label = "进入游戏后默认启用", Type = "toggle", Value = J(ex.SilverThirdPersonDefaultActive) },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonPreset", Label = "构图预设", Type = "dropdown", Value = J(ex.SilverThirdPersonPreset), Options = [new HudOptionSchema { Value = "standard", Label = "白银之城标准（推荐）" }, new HudOptionSchema { Value = "closeup", Label = "近景特写（贴肩看细节）" }, new HudOptionSchema { Value = "combat", Label = "战斗舒展（中近开阔）" }, new HudOptionSchema { Value = "custom", Label = "自定义" }] },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonHotkey", Label = "越肩视角热键", Type = "keycap", Value = J(ex.SilverThirdPersonHotkey) },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonShoulderHotkey", Label = "左右肩切换热键", Type = "keycap", Value = J(ex.SilverThirdPersonShoulderHotkey) },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonDistance", Label = "镜头距离", Type = "slider", Value = J(ex.SilverThirdPersonDistance), Min = 0.6, Max = 4.5, Step = 0.05, Unit = " m" },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonShoulderOffset", Label = "左右越肩偏移", Type = "slider", Value = J(ex.SilverThirdPersonShoulderOffset), Min = -1.2, Max = 1.2, Step = 0.02, Unit = " m" },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonHeightOffset", Label = "高度偏移", Type = "slider", Value = J(ex.SilverThirdPersonHeightOffset), Min = -0.6, Max = 0.6, Step = 0.02, Unit = " m" },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonFieldOfView", Label = "越肩视野（FOV）", Type = "slider", Value = J(ex.SilverThirdPersonFieldOfView), Min = 30.0, Max = 110.0, Step = 1.0, Unit = "°" },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonSmoothing", Label = "锚点稳定平滑", Type = "slider", Value = J(ex.SilverThirdPersonSmoothing), Min = 0.0, Max = 90.0, Step = 5.0, Unit = "ratio-percent" },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonWheelZoom", Label = "允许鼠标滚轮微调距离", Type = "toggle", Value = J(ex.SilverThirdPersonWheelZoom) },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonPitchPullIn", Label = "仰拍平滑拉近（防贴地 / 电影特写）", Type = "toggle", Value = J(ex.SilverThirdPersonPitchPullIn) },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonWallAvoidance", Label = "智能防穿墙（碰撞避让）", Type = "toggle", Value = J(ex.SilverThirdPersonWallAvoidance) },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonAutoAntiDither", Label = "越肩时自动关闭近距虚化", Type = "toggle", Value = J(ex.SilverThirdPersonAutoAntiDither) },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.SilverThirdPersonAutoYieldCinematic", Label = "剧情与演出自动避让", Type = "toggle", Value = J(ex.SilverThirdPersonAutoYieldCinematic) }
                             ]
                         },
                         new HudSectionSchema

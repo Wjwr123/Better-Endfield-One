@@ -163,6 +163,7 @@ add_library(BetterEndfieldNext.Camera SHARED
     modules/camera/first_person_profiles.h
     modules/camera/first_person_profiles.generated.inc
     modules/camera/first_person_runtime.inc
+    modules/camera/silver_third_person_runtime.inc
     modules/camera/free_camera_runtime.inc
     modules/camera/character_motion_runtime.inc
     modules/camera/character_outline_runtime.inc

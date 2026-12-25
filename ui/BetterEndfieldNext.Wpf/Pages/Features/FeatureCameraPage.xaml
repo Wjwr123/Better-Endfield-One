@@ -71,6 +71,29 @@
                 <StackPanel x:Name="FirstPersonDetailRows" />
             </StackPanel>
         </local:MyCard>
+        <local:MyCard Title="白银之城第三视角" CanSwap="True" Margin="{DynamicResource UiCardMargin}">
+            <StackPanel Margin="{DynamicResource UiCardContentMargin}">
+                <CheckBox Style="{DynamicResource UiSettingToggle}" x:Name="SilverThirdPersonToggle" Content="启用白银之城第三视角" Margin="0,0,0,6" />
+                <TextBlock Text="{DynamicResource Loc.Camera.SilverThirdPerson}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource UiSecondaryForeground}" Margin="0,0,0,12" />
+                <CheckBox Style="{DynamicResource UiSettingToggle}" x:Name="SilverDefaultActiveToggle" Content="进入游戏后默认启用" Margin="0,0,0,12" />
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="CameraRowLabel" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="构图预设" VerticalAlignment="Center" Margin="0,0,16,0" />
+                    <local:MyComboBox x:Name="SilverPresetCombo" Grid.Column="1" Height="32"
+                                      HorizontalAlignment="Stretch" />
+                </Grid>
+                <StackPanel x:Name="SilverThirdPersonRows" />
+                <CheckBox Style="{DynamicResource UiSettingToggle}" x:Name="SilverWheelZoomToggle" Content="允许鼠标滚轮微调距离" Margin="0,2,0,8" />
+                <CheckBox Style="{DynamicResource UiSettingToggle}" x:Name="SilverPitchPullInToggle" Content="仰拍平滑拉近（防贴地 / 电影特写）" Margin="0,0,0,8" />
+                <CheckBox Style="{DynamicResource UiSettingToggle}" x:Name="SilverWallAvoidanceToggle" Content="智能防穿墙（碰撞避让）" Margin="0,0,0,8" />
+                <CheckBox Style="{DynamicResource UiSettingToggle}" x:Name="SilverAutoAntiDitherToggle" Content="越肩时自动关闭近距虚化" Margin="0,0,0,8" />
+                <CheckBox Style="{DynamicResource UiSettingToggle}" x:Name="SilverAutoYieldToggle" Content="剧情与演出自动避让" />
+            </StackPanel>
+        </local:MyCard>
         </StackPanel>
 
         <StackPanel x:Name="SectionMotion" Visibility="Collapsed">

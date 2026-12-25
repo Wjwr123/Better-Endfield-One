@@ -20,6 +20,7 @@ public sealed class FreeCameraExtras
     public static readonly string[] MotionPresets = ["orbit", "dolly_zoom", "crane", "truck"];
     // vmd_cloth_mode values, in the order of the MMD cloth combo box.
     public static readonly string[] ClothModes = ["stable", "game", "freeze"];
+    public static readonly string[] SilverThirdPersonPresets = ["standard", "closeup", "combat", "custom"];
 
     // Hotkey layout 2 puts every MMD action on the numpad. Hotkeys saved by
     // layout 1 are replaced by these defaults when read.
@@ -40,6 +41,22 @@ public sealed class FreeCameraExtras
     public double FirstPersonNeckPlugScale { get; set; } = 1.0;
     public double FirstPersonSideLookLimit { get; set; } = 90.0;
     public double FirstPersonTurnSpeed { get; set; } = 360.0;
+    // Silver Palace over-the-shoulder third-person camera.
+    public bool SilverThirdPersonEnabled { get; set; } = false;
+    public bool SilverThirdPersonDefaultActive { get; set; } = false;
+    public string SilverThirdPersonPreset { get; set; } = "standard";
+    public string SilverThirdPersonHotkey { get; set; } = "F7";
+    public string SilverThirdPersonShoulderHotkey { get; set; } = "NONE";
+    public double SilverThirdPersonDistance { get; set; } = 1.75;
+    public double SilverThirdPersonShoulderOffset { get; set; } = 0.42;
+    public double SilverThirdPersonHeightOffset { get; set; } = 0.02;
+    public double SilverThirdPersonFieldOfView { get; set; } = 55.0;
+    public double SilverThirdPersonSmoothing { get; set; } = 0.35;
+    public bool SilverThirdPersonWheelZoom { get; set; } = true;
+    public bool SilverThirdPersonPitchPullIn { get; set; } = true;
+    public bool SilverThirdPersonWallAvoidance { get; set; } = true;
+    public bool SilverThirdPersonAutoAntiDither { get; set; } = true;
+    public bool SilverThirdPersonAutoYieldCinematic { get; set; } = true;
     public string MotionPreset { get; set; } = "orbit";
     public double MotionSpeed { get; set; } = 1.0;
     public double OrbitSpeed { get; set; } = 20.0;
@@ -100,8 +117,8 @@ public sealed class FreeCameraExtras
     public string MmdCameraModeHotkey { get; set; } = "NUMPAD5";
     public string MmdOverlayHotkey { get; set; } = "SUBTRACT";
 
-    // The camera module must load for MMD, global FOV, outlines, or first-person playback even without the free camera.
-    public bool RequiresCameraModule => MmdEnabled || GlobalFovEnabled || CharacterOutlineEnabled || FirstPersonEnabled;
+    // The camera module must load for MMD, global FOV, outlines, first-person, or Silver third-person playback even without the free camera.
+    public bool RequiresCameraModule => MmdEnabled || GlobalFovEnabled || CharacterOutlineEnabled || FirstPersonEnabled || SilverThirdPersonEnabled;
 
     // MMD music plays through the Music module's local channel.
     public bool RequiresMusicModule => MmdEnabled && MmdMusicEnabled;
@@ -132,6 +149,21 @@ public sealed class FreeCameraExtras
         Line("first_person_neck_plug_scale", Number(FirstPersonNeckPlugScale));
         Line("first_person_side_look_limit", Number(FirstPersonSideLookLimit));
         Line("first_person_turn_speed", Number(FirstPersonTurnSpeed));
+        Line("silver_third_person_enabled", Boolean(SilverThirdPersonEnabled));
+        Line("silver_third_person_default_active", Boolean(SilverThirdPersonDefaultActive));
+        Line("silver_third_person_preset", SilverThirdPersonPreset);
+        Line("silver_third_person_hotkey", SilverThirdPersonHotkey);
+        Line("silver_third_person_shoulder_hotkey", SilverThirdPersonShoulderHotkey);
+        Line("silver_third_person_distance", Number(SilverThirdPersonDistance));
+        Line("silver_third_person_shoulder_offset", Number(SilverThirdPersonShoulderOffset));
+        Line("silver_third_person_height_offset", Number(SilverThirdPersonHeightOffset));
+        Line("silver_third_person_fov", Number(SilverThirdPersonFieldOfView));
+        Line("silver_third_person_smoothing", Number(SilverThirdPersonSmoothing));
+        Line("silver_third_person_wheel_zoom", Boolean(SilverThirdPersonWheelZoom));
+        Line("silver_third_person_pitch_pull_in", Boolean(SilverThirdPersonPitchPullIn));
+        Line("silver_third_person_wall_avoidance", Boolean(SilverThirdPersonWallAvoidance));
+        Line("silver_third_person_auto_anti_dither", Boolean(SilverThirdPersonAutoAntiDither));
+        Line("silver_third_person_auto_yield_cinematic", Boolean(SilverThirdPersonAutoYieldCinematic));
         Line("motion_preset", MotionPreset);
         Line("motion_speed", Number(MotionSpeed));
         Line("orbit_speed", Number(OrbitSpeed));
@@ -235,6 +267,22 @@ public sealed class FreeCameraExtras
         extras.FirstPersonNeckPlugScale = System.Math.Clamp(Number("first_person_neck_plug_scale", 1.0), 0.2, 3.0);
         extras.FirstPersonSideLookLimit = System.Math.Clamp(Number("first_person_side_look_limit", 90), 30, 170);
         extras.FirstPersonTurnSpeed = System.Math.Clamp(Number("first_person_turn_speed", 360), 30, 1080);
+        extras.SilverThirdPersonEnabled = Boolean("silver_third_person_enabled", false);
+        extras.SilverThirdPersonDefaultActive = Boolean("silver_third_person_default_active", false);
+        string silverPreset = Text("silver_third_person_preset", "standard").ToLowerInvariant();
+        extras.SilverThirdPersonPreset = System.Array.IndexOf(SilverThirdPersonPresets, silverPreset) >= 0 ? silverPreset : "standard";
+        extras.SilverThirdPersonHotkey = Text("silver_third_person_hotkey", "F7");
+        extras.SilverThirdPersonShoulderHotkey = Text("silver_third_person_shoulder_hotkey", "NONE");
+        extras.SilverThirdPersonDistance = System.Math.Clamp(Number("silver_third_person_distance", 1.75), 0.6, 4.5);
+        extras.SilverThirdPersonShoulderOffset = System.Math.Clamp(Number("silver_third_person_shoulder_offset", 0.42), -1.2, 1.2);
+        extras.SilverThirdPersonHeightOffset = System.Math.Clamp(Number("silver_third_person_height_offset", 0.02), -0.6, 0.6);
+        extras.SilverThirdPersonFieldOfView = System.Math.Clamp(Number("silver_third_person_fov", 55), 30, 110);
+        extras.SilverThirdPersonSmoothing = System.Math.Clamp(Number("silver_third_person_smoothing", 0.35), 0.0, 0.90);
+        extras.SilverThirdPersonWheelZoom = Boolean("silver_third_person_wheel_zoom", true);
+        extras.SilverThirdPersonPitchPullIn = Boolean("silver_third_person_pitch_pull_in", true);
+        extras.SilverThirdPersonWallAvoidance = Boolean("silver_third_person_wall_avoidance", true);
+        extras.SilverThirdPersonAutoAntiDither = Boolean("silver_third_person_auto_anti_dither", true);
+        extras.SilverThirdPersonAutoYieldCinematic = Boolean("silver_third_person_auto_yield_cinematic", true);
         string preset = Text("motion_preset", extras.MotionPreset).ToLowerInvariant();
         extras.MotionPreset = System.Array.IndexOf(MotionPresets, preset) >= 0 ? preset : "orbit";
         extras.MotionSpeed = Number("motion_speed", extras.MotionSpeed);

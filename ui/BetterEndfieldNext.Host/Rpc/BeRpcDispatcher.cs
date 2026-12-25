@@ -670,6 +670,61 @@ public sealed partial class BeRpcDispatcher
             case "mod.FreeCameraExtras.FirstPersonNeckPlugScale": mod.FreeCameraExtras.FirstPersonNeckPlugScale = Math.Clamp(value.GetDouble(), 0.2, 3.0); return true;
             case "mod.FreeCameraExtras.FirstPersonSideLookLimit": mod.FreeCameraExtras.FirstPersonSideLookLimit = Math.Clamp(value.GetDouble(), 30.0, 170.0); return true;
             case "mod.FreeCameraExtras.FirstPersonTurnSpeed": mod.FreeCameraExtras.FirstPersonTurnSpeed = Math.Clamp(value.GetDouble(), 30.0, 1080.0); return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonEnabled": mod.FreeCameraExtras.SilverThirdPersonEnabled = value.GetBoolean(); return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonDefaultActive": mod.FreeCameraExtras.SilverThirdPersonDefaultActive = value.GetBoolean(); return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonPreset":
+            {
+                string preset = (value.GetString() ?? "standard").Trim().ToLowerInvariant();
+                if (Array.IndexOf(FreeCameraExtras.SilverThirdPersonPresets, preset) < 0)
+                    preset = "standard";
+                mod.FreeCameraExtras.SilverThirdPersonPreset = preset;
+                switch (preset)
+                {
+                    case "standard":
+                        mod.FreeCameraExtras.SilverThirdPersonDistance = 1.75;
+                        mod.FreeCameraExtras.SilverThirdPersonShoulderOffset = 0.42;
+                        mod.FreeCameraExtras.SilverThirdPersonHeightOffset = 0.02;
+                        mod.FreeCameraExtras.SilverThirdPersonFieldOfView = 55.0;
+                        break;
+                    case "closeup":
+                        mod.FreeCameraExtras.SilverThirdPersonDistance = 1.25;
+                        mod.FreeCameraExtras.SilverThirdPersonShoulderOffset = 0.34;
+                        mod.FreeCameraExtras.SilverThirdPersonHeightOffset = -0.04;
+                        mod.FreeCameraExtras.SilverThirdPersonFieldOfView = 50.0;
+                        break;
+                    case "combat":
+                        mod.FreeCameraExtras.SilverThirdPersonDistance = 2.35;
+                        mod.FreeCameraExtras.SilverThirdPersonShoulderOffset = 0.48;
+                        mod.FreeCameraExtras.SilverThirdPersonHeightOffset = 0.08;
+                        mod.FreeCameraExtras.SilverThirdPersonFieldOfView = 62.0;
+                        break;
+                }
+                return true;
+            }
+            case "mod.FreeCameraExtras.SilverThirdPersonHotkey": mod.FreeCameraExtras.SilverThirdPersonHotkey = ParseHotkey(value); return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonShoulderHotkey": mod.FreeCameraExtras.SilverThirdPersonShoulderHotkey = ParseHotkey(value); return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonDistance":
+                mod.FreeCameraExtras.SilverThirdPersonDistance = Math.Clamp(value.GetDouble(), 0.6, 4.5);
+                mod.FreeCameraExtras.SilverThirdPersonPreset = "custom";
+                return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonShoulderOffset":
+                mod.FreeCameraExtras.SilverThirdPersonShoulderOffset = Math.Clamp(value.GetDouble(), -1.2, 1.2);
+                mod.FreeCameraExtras.SilverThirdPersonPreset = "custom";
+                return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonHeightOffset":
+                mod.FreeCameraExtras.SilverThirdPersonHeightOffset = Math.Clamp(value.GetDouble(), -0.6, 0.6);
+                mod.FreeCameraExtras.SilverThirdPersonPreset = "custom";
+                return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonFieldOfView":
+                mod.FreeCameraExtras.SilverThirdPersonFieldOfView = Math.Clamp(value.GetDouble(), 30.0, 110.0);
+                mod.FreeCameraExtras.SilverThirdPersonPreset = "custom";
+                return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonSmoothing": mod.FreeCameraExtras.SilverThirdPersonSmoothing = Math.Clamp(value.GetDouble(), 0.0, 0.90); return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonWheelZoom": mod.FreeCameraExtras.SilverThirdPersonWheelZoom = value.GetBoolean(); return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonPitchPullIn": mod.FreeCameraExtras.SilverThirdPersonPitchPullIn = value.GetBoolean(); return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonWallAvoidance": mod.FreeCameraExtras.SilverThirdPersonWallAvoidance = value.GetBoolean(); return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonAutoAntiDither": mod.FreeCameraExtras.SilverThirdPersonAutoAntiDither = value.GetBoolean(); return true;
+            case "mod.FreeCameraExtras.SilverThirdPersonAutoYieldCinematic": mod.FreeCameraExtras.SilverThirdPersonAutoYieldCinematic = value.GetBoolean(); return true;
             case "mod.FreeCameraExtras.MmdEnabled": mod.FreeCameraExtras.MmdEnabled = value.GetBoolean(); return true;
             case "mod.MobileUiEnabled": mod.MobileUiEnabled = value.GetBoolean(); return true;
             case "mod.HideUidEnabled": mod.HideUidEnabled = value.GetBoolean(); return true;

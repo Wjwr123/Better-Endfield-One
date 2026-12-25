@@ -769,7 +769,9 @@ public:
     ScopedGlobalFovState(void* brain, void* state) {
         if (!state || !brain || !g_state_layout.ready ||
             !g_global_fov_enabled.load(std::memory_order_relaxed) ||
-            g_first_person_active.load(std::memory_order_acquire) || g_free_camera_active)
+            g_first_person_active.load(std::memory_order_acquire) ||
+            (g_silver_active.load(std::memory_order_acquire) && !g_silver_yielding.load(std::memory_order_acquire)) ||
+            g_free_camera_active)
             return;
         void* camera = Invoke(Contract("unity.camera.main"), nullptr, nullptr);
         bool orthographic = true;
@@ -844,6 +846,9 @@ bool EnterFreeCamera() {
     g_free_follow_anchor.Reset();
     if (g_first_person_active.load(std::memory_order_acquire)) {
         ExitFirstPerson("switching to free camera");
+    }
+    if (g_silver_active.load(std::memory_order_acquire)) {
+        ExitSilverThirdPerson("switching to free camera", true);
     }
 
     void* camera = Invoke(Contract("unity.camera.main"), nullptr, nullptr);

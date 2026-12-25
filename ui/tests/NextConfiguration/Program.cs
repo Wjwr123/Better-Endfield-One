@@ -44,6 +44,24 @@ static class Program
             Camera(configuration).Contains("\nfirst_person_camera_enabled=true\n", StringComparison.Ordinal) &&
             configuration.RequiresInjection(), "First-person alone must load the camera module and require injection.");
         configuration.FreeCameraExtras.FirstPersonEnabled = false;
+        configuration.FreeCameraExtras.SilverThirdPersonEnabled = true;
+        string silverIni = Camera(configuration);
+        Require(silverIni.Contains("\nenabled=true\n", StringComparison.Ordinal) &&
+            silverIni.Contains("\nsilver_third_person_enabled=true\n", StringComparison.Ordinal) &&
+            silverIni.Contains("\nsilver_third_person_hotkey=F7\n", StringComparison.Ordinal) &&
+            silverIni.Contains("\nsilver_third_person_pitch_pull_in=true\n", StringComparison.Ordinal) &&
+            configuration.RequiresInjection(), "Silver third-person alone must load the camera module and require injection.");
+        var silverParsed = FreeCameraExtras.FromValues(new Dictionary<string, string> {
+            ["silver_third_person_enabled"] = "true",
+            ["silver_third_person_preset"] = "closeup",
+            ["silver_third_person_distance"] = "1.25",
+            ["silver_third_person_shoulder_offset"] = "-0.45",
+            ["silver_third_person_pitch_pull_in"] = "false"
+        });
+        Require(silverParsed.SilverThirdPersonEnabled && silverParsed.SilverThirdPersonPreset == "closeup" &&
+            silverParsed.SilverThirdPersonDistance == 1.25 && silverParsed.SilverThirdPersonShoulderOffset == -0.45 &&
+            !silverParsed.SilverThirdPersonPitchPullIn, "Silver third-person config round-trip failed.");
+        configuration.FreeCameraExtras.SilverThirdPersonEnabled = false;
         configuration.FreeCameraExtras.MmdEnabled = true;
         Require(Camera(configuration).Contains("\nenabled=true\n", StringComparison.Ordinal), "MMD alone must still enable its camera runtime.");
         configuration.FreeCameraExtras.MmdEnabled = false;

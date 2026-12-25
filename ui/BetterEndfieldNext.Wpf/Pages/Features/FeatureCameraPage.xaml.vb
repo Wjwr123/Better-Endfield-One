@@ -24,6 +24,13 @@ Partial Public Class FeatureCameraPage
         ("游戏原样：不做处理", "game"),
         ("冻结：关闭模拟，衣物随身体硬动", "freeze")}
 
+    ''' <summary>白银之城第三视角构图预设：值对齐 host 的 <c>SilverThirdPersonPreset</c>。</summary>
+    Private Shared ReadOnly SilverPresets As (Name As String, Value As String)() = {
+        ("白银之城标准（推荐）", "standard"),
+        ("近景特写（贴肩看细节）", "closeup"),
+        ("战斗舒展（中近开阔）", "combat"),
+        ("自定义", "custom")}
+
     ''' <summary>MMD 快捷键清单：(标题, 配置键, 默认值)。顺序与 WinUI3 的网格一致。</summary>
     Private Shared ReadOnly MmdHotkeys As (Title As String, Key As String, Fallback As String)() = {
         ("播放/暂停", "mod.FreeCameraExtras.MmdPlayHotkey", "NUMPAD_ENTER"),
@@ -53,6 +60,8 @@ Partial Public Class FeatureCameraPage
     Private ReadOnly FreeCameraHotkeyBox As New MyHotkeyBox()
     Private ReadOnly PauseWorldHotkeyBox As New MyHotkeyBox()
     Private ReadOnly FirstPersonHotkeyBox As New MyHotkeyBox()
+    Private ReadOnly SilverHotkeyBox As New MyHotkeyBox()
+    Private ReadOnly SilverShoulderHotkeyBox As New MyHotkeyBox()
     Private ReadOnly MovementSpeedSlider As New BeSlider(0.1, 100, 0.1, 5, "", breakpoint:=10, upperStep:=1)
     Private ReadOnly FieldOfViewSlider As New BeSlider(20, 120, 1, 60, "°")
     Private ReadOnly GlobalFieldOfViewSlider As New BeSlider(5, 150, 1, 60, "°")
@@ -60,6 +69,11 @@ Partial Public Class FeatureCameraPage
     Private ReadOnly FirstPersonNeckScaleSlider As New BeSlider(0.2, 3.0, 0.1, 1.0, "")
     Private ReadOnly FirstPersonSideLimitSlider As New BeSlider(30, 170, 5, 90, "°")
     Private ReadOnly FirstPersonTurnSpeedSlider As New BeSlider(30, 1080, 10, 360, "°/s")
+    Private ReadOnly SilverDistanceSlider As New BeSlider(0.6, 4.5, 0.05, 1.75, " m")
+    Private ReadOnly SilverShoulderOffsetSlider As New BeSlider(-1.2, 1.2, 0.02, 0.42, " m")
+    Private ReadOnly SilverHeightOffsetSlider As New BeSlider(-0.6, 0.6, 0.02, 0.02, " m")
+    Private ReadOnly SilverFovSlider As New BeSlider(30, 110, 1, 55, "°")
+    Private ReadOnly SilverSmoothingSlider As New BeSlider(0, 90, 5, 0.35, "ratio-percent")
     Private ReadOnly SlotControls As New List(Of OutlineSlot)
     Private ReadOnly MotionScaleSlider As New BeSlider(0, 500, 1, 1, "ratio-percent")
     Private ReadOnly MusicGainSlider As New BeSlider(0, 200, 1, 1, "ratio-percent")
@@ -81,12 +95,15 @@ Partial Public Class FeatureCameraPage
         InitializeComponent()
         MotionPresetCombo.SelectedValuePath = "Tag"
         MmdClothCombo.SelectedValuePath = "Tag"
+        SilverPresetCombo.SelectedValuePath = "Tag"
         MmdSliderRows.Children.Add(New BeRow("位移幅度", MotionScaleSlider))
         MmdSliderRows.Children.Add(New BeRow("音乐音量", MusicGainSlider))
         BuildOutlineSlots()
         Automation.AutomationProperties.SetName(FreeCameraHotkeyBox, TrSource("自由视角热键"))
         Automation.AutomationProperties.SetName(PauseWorldHotkeyBox, TrSource("时间冻结热键"))
         Automation.AutomationProperties.SetName(FirstPersonHotkeyBox, TrSource("第一人称热键"))
+        Automation.AutomationProperties.SetName(SilverHotkeyBox, TrSource("越肩视角热键"))
+        Automation.AutomationProperties.SetName(SilverShoulderHotkeyBox, TrSource("左右肩切换热键"))
         FreeCameraRows.Children.Add(New BeRow("自由视角热键", FreeCameraHotkeyBox))
         FreeCameraRows.Children.Add(New BeRow("移动速度", MovementSpeedSlider))
         FreeCameraRows.Children.Add(New BeRow("视野（FOV）", FieldOfViewSlider))
@@ -97,6 +114,13 @@ Partial Public Class FeatureCameraPage
         FirstPersonDetailRows.Children.Add(New BeRow("颈口识别范围", FirstPersonNeckScaleSlider))
         FirstPersonDetailRows.Children.Add(New BeRow("侧看角度上限", FirstPersonSideLimitSlider))
         FirstPersonDetailRows.Children.Add(New BeRow("静止转身速度", FirstPersonTurnSpeedSlider))
+        SilverThirdPersonRows.Children.Add(New BeRow("越肩视角热键", SilverHotkeyBox))
+        SilverThirdPersonRows.Children.Add(New BeRow("左右肩切换热键", SilverShoulderHotkeyBox))
+        SilverThirdPersonRows.Children.Add(New BeRow("镜头距离", SilverDistanceSlider))
+        SilverThirdPersonRows.Children.Add(New BeRow("左右越肩偏移", SilverShoulderOffsetSlider))
+        SilverThirdPersonRows.Children.Add(New BeRow("高度偏移", SilverHeightOffsetSlider))
+        SilverThirdPersonRows.Children.Add(New BeRow("越肩视野（FOV）", SilverFovSlider))
+        SilverThirdPersonRows.Children.Add(New BeRow("锚点稳定平滑", SilverSmoothingSlider))
         BuildHotkeyGrid()
         BuildCombos()
         BindToggles()
@@ -104,6 +128,7 @@ Partial Public Class FeatureCameraPage
         BindHotkeys()
         BindChoice(MotionPresetCombo, "mod.FreeCameraExtras.MotionPreset")
         BindChoice(MmdClothCombo, "mod.FreeCameraExtras.VmdClothMode")
+        BindSilverPresetChoice()
         AddHandler VmdCameraFileBox.LostKeyboardFocus, Async Sub(sender, e) Await CommitCameraFileAsync()
         AddHandler VmdBrowseButton.Click, Async Sub(sender, e) Await BrowseVmdCameraAsync()
         AddHandler MmdImportButton.Click, Async Sub(sender, e) Await ImportWorkAsync()
@@ -199,6 +224,9 @@ Partial Public Class FeatureCameraPage
         For Each mode In ClothModes
             MmdClothCombo.Items.Add(ChoiceItem(mode.Name, mode.Value))
         Next
+        For Each preset In SilverPresets
+            SilverPresetCombo.Items.Add(ChoiceItem(preset.Name, preset.Value))
+        Next
     End Sub
 
     Private Sub BindToggles()
@@ -211,6 +239,13 @@ Partial Public Class FeatureCameraPage
         BindToggle(FirstPersonToggle, "mod.FreeCameraExtras.FirstPersonEnabled")
         BindToggle(FirstPersonHideHeadToggle, "mod.FreeCameraExtras.FirstPersonHideHead")
         BindToggle(FirstPersonFillNeckToggle, "mod.FreeCameraExtras.FirstPersonFillNeckHole")
+        BindToggle(SilverThirdPersonToggle, "mod.FreeCameraExtras.SilverThirdPersonEnabled")
+        BindToggle(SilverDefaultActiveToggle, "mod.FreeCameraExtras.SilverThirdPersonDefaultActive")
+        BindToggle(SilverWheelZoomToggle, "mod.FreeCameraExtras.SilverThirdPersonWheelZoom")
+        BindToggle(SilverPitchPullInToggle, "mod.FreeCameraExtras.SilverThirdPersonPitchPullIn")
+        BindToggle(SilverWallAvoidanceToggle, "mod.FreeCameraExtras.SilverThirdPersonWallAvoidance")
+        BindToggle(SilverAutoAntiDitherToggle, "mod.FreeCameraExtras.SilverThirdPersonAutoAntiDither")
+        BindToggle(SilverAutoYieldToggle, "mod.FreeCameraExtras.SilverThirdPersonAutoYieldCinematic")
         BindToggle(MouseLookToggle, "mod.FreeCameraExtras.MouseLook")
         BindToggle(MouseInvertYToggle, "mod.FreeCameraExtras.MouseInvertY")
         BindToggle(KeyframeLoopToggle, "mod.FreeCameraExtras.KeyframeLoop")
@@ -242,6 +277,11 @@ Partial Public Class FeatureCameraPage
         BindSlider(FirstPersonNeckScaleSlider, "mod.FreeCameraExtras.FirstPersonNeckPlugScale")
         BindSlider(FirstPersonSideLimitSlider, "mod.FreeCameraExtras.FirstPersonSideLookLimit")
         BindSlider(FirstPersonTurnSpeedSlider, "mod.FreeCameraExtras.FirstPersonTurnSpeed")
+        BindSilverFramingSlider(SilverDistanceSlider, "mod.FreeCameraExtras.SilverThirdPersonDistance")
+        BindSilverFramingSlider(SilverShoulderOffsetSlider, "mod.FreeCameraExtras.SilverThirdPersonShoulderOffset")
+        BindSilverFramingSlider(SilverHeightOffsetSlider, "mod.FreeCameraExtras.SilverThirdPersonHeightOffset")
+        BindSilverFramingSlider(SilverFovSlider, "mod.FreeCameraExtras.SilverThirdPersonFieldOfView")
+        BindSlider(SilverSmoothingSlider, "mod.FreeCameraExtras.SilverThirdPersonSmoothing")
         BindNumber(MouseSensitivityBox, "mod.FreeCameraExtras.MouseSensitivity", 0.01, 2.0)
         BindNumber(SmoothingBox, "mod.FreeCameraExtras.Smoothing", 0.0, 95.0, scale:=100)
         BindNumber(MotionSpeedBox, "mod.FreeCameraExtras.MotionSpeed", -20.0, 20.0)
@@ -279,6 +319,8 @@ Partial Public Class FeatureCameraPage
         BindHotkey(PauseWorldHotkeyBox, "mod.WorldPauseToggleHotkey")
         BindHotkey(FreeCameraHotkeyBox, "mod.FreeCameraToggleHotkey")
         BindHotkey(FirstPersonHotkeyBox, "mod.FreeCameraExtras.FirstPersonHotkey")
+        BindHotkey(SilverHotkeyBox, "mod.FreeCameraExtras.SilverThirdPersonHotkey")
+        BindHotkey(SilverShoulderHotkeyBox, "mod.FreeCameraExtras.SilverThirdPersonShoulderHotkey")
         For Each entry In MmdHotkeys
             BindHotkey(HotkeyBoxes(entry.Key), entry.Key)
         Next
@@ -337,6 +379,21 @@ Partial Public Class FeatureCameraPage
             FirstPersonNeckScaleSlider.ApplyValue(DesktopRpc.Field(extras, "firstPersonNeckPlugScale").GetDouble())
             FirstPersonSideLimitSlider.ApplyValue(DesktopRpc.Field(extras, "firstPersonSideLookLimit").GetDouble())
             FirstPersonTurnSpeedSlider.ApplyValue(DesktopRpc.Field(extras, "firstPersonTurnSpeed").GetDouble())
+            SilverThirdPersonToggle.IsChecked = IsTrue(extras, "silverThirdPersonEnabled")
+            SilverDefaultActiveToggle.IsChecked = IsTrue(extras, "silverThirdPersonDefaultActive")
+            SelectByTag(SilverPresetCombo, DesktopRpc.ValueText(extras, "silverThirdPersonPreset"))
+            SilverHotkeyBox.Hotkey = DesktopRpc.ValueText(extras, "silverThirdPersonHotkey")
+            SilverShoulderHotkeyBox.Hotkey = DesktopRpc.ValueText(extras, "silverThirdPersonShoulderHotkey")
+            SilverDistanceSlider.ApplyValue(DesktopRpc.Field(extras, "silverThirdPersonDistance").GetDouble())
+            SilverShoulderOffsetSlider.ApplyValue(DesktopRpc.Field(extras, "silverThirdPersonShoulderOffset").GetDouble())
+            SilverHeightOffsetSlider.ApplyValue(DesktopRpc.Field(extras, "silverThirdPersonHeightOffset").GetDouble())
+            SilverFovSlider.ApplyValue(DesktopRpc.Field(extras, "silverThirdPersonFieldOfView").GetDouble())
+            SilverSmoothingSlider.ApplyValue(DesktopRpc.Field(extras, "silverThirdPersonSmoothing").GetDouble())
+            SilverWheelZoomToggle.IsChecked = IsTrue(extras, "silverThirdPersonWheelZoom")
+            SilverPitchPullInToggle.IsChecked = IsTrue(extras, "silverThirdPersonPitchPullIn")
+            SilverWallAvoidanceToggle.IsChecked = IsTrue(extras, "silverThirdPersonWallAvoidance")
+            SilverAutoAntiDitherToggle.IsChecked = IsTrue(extras, "silverThirdPersonAutoAntiDither")
+            SilverAutoYieldToggle.IsChecked = IsTrue(extras, "silverThirdPersonAutoYieldCinematic")
             MouseLookToggle.IsChecked = IsTrue(extras, "mouseLook")
             MouseInvertYToggle.IsChecked = IsTrue(extras, "mouseInvertY")
             MouseSensitivityBox.Text = NumberText(extras, "mouseSensitivity")
@@ -445,6 +502,22 @@ Partial Public Class FeatureCameraPage
         FirstPersonSideLimitSlider.IsEnabled = fp
         FirstPersonTurnSpeedSlider.IsEnabled = fp
 
+        Dim silver = SilverThirdPersonToggle.IsChecked.GetValueOrDefault()
+        SilverDefaultActiveToggle.IsEnabled = silver
+        SilverPresetCombo.IsEnabled = silver
+        SilverHotkeyBox.IsEnabled = silver
+        SilverShoulderHotkeyBox.IsEnabled = silver
+        SilverDistanceSlider.IsEnabled = silver
+        SilverShoulderOffsetSlider.IsEnabled = silver
+        SilverHeightOffsetSlider.IsEnabled = silver
+        SilverFovSlider.IsEnabled = silver
+        SilverSmoothingSlider.IsEnabled = silver
+        SilverWheelZoomToggle.IsEnabled = silver
+        SilverPitchPullInToggle.IsEnabled = silver
+        SilverWallAvoidanceToggle.IsEnabled = silver
+        SilverAutoAntiDitherToggle.IsEnabled = silver
+        SilverAutoYieldToggle.IsEnabled = silver
+
         Dim mmd = MmdEnabledToggle.IsChecked.GetValueOrDefault()
         MmdBodyToggle.IsEnabled = mmd
         MmdTerrainToggle.IsEnabled = mmd
@@ -480,6 +553,62 @@ Partial Public Class FeatureCameraPage
                             Loading = False
                         End Try
                     End If
+                    Throw
+                End Try
+            End Function)
+        End Sub
+    End Sub
+
+    Private Sub BindSilverPresetChoice()
+        AddHandler SilverPresetCombo.SelectionChanged, Async Sub(sender, e)
+            Dim selected = TryCast(SilverPresetCombo.SelectedValue, String)
+            If Loading OrElse selected Is Nothing Then Return
+            Dim previous = If(e.RemovedItems.Count > 0, e.RemovedItems(0), Nothing)
+            Await Backend.RunAsync(Async Function()
+                Try
+                    Await Backend.PatchAsync("mod.FreeCameraExtras.SilverThirdPersonPreset", selected)
+                    If selected <> "custom" Then
+                        Dim snapshot = Await Backend.CallAsync("config.get")
+                        Dim extras = DesktopRpc.Field(DesktopRpc.Field(snapshot, "mod"), "freeCameraExtras")
+                        Loading = True
+                        Try
+                            SilverDistanceSlider.ApplyValue(DesktopRpc.Field(extras, "silverThirdPersonDistance").GetDouble())
+                            SilverShoulderOffsetSlider.ApplyValue(DesktopRpc.Field(extras, "silverThirdPersonShoulderOffset").GetDouble())
+                            SilverHeightOffsetSlider.ApplyValue(DesktopRpc.Field(extras, "silverThirdPersonHeightOffset").GetDouble())
+                            SilverFovSlider.ApplyValue(DesktopRpc.Field(extras, "silverThirdPersonFieldOfView").GetDouble())
+                        Finally
+                            Loading = False
+                        End Try
+                    End If
+                Catch
+                    If Equals(SilverPresetCombo.SelectedValue, selected) Then
+                        Loading = True
+                        Try
+                            SilverPresetCombo.SelectedItem = previous
+                        Finally
+                            Loading = False
+                        End Try
+                    End If
+                    Throw
+                End Try
+            End Function)
+        End Sub
+    End Sub
+
+    Private Sub BindSilverFramingSlider(slider As BeSlider, key As String)
+        AddHandler slider.ValueCommitted, Async Sub(value)
+            Await Backend.RunAsync(Async Function()
+                Try
+                    Await Backend.PatchAsync(key, value)
+                    slider.Accept()
+                    Loading = True
+                    Try
+                        SelectByTag(SilverPresetCombo, "custom")
+                    Finally
+                        Loading = False
+                    End Try
+                Catch
+                    slider.Revert()
                     Throw
                 End Try
             End Function)

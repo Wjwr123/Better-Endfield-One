@@ -93,6 +93,21 @@ struct CameraConfiguration {
     int toggle_key = '9';
     int pause_key = '8';
     int first_person_key = VK_OEM_MINUS;
+    // Silver Palace over-the-shoulder third-person camera.
+    bool silver_enabled = false;
+    bool silver_default_active = false;
+    int silver_hotkey = VK_F7;
+    int silver_shoulder_hotkey = 0;
+    float silver_distance = 1.75f;
+    float silver_shoulder_offset = 0.42f;
+    float silver_height_offset = 0.02f;
+    float silver_fov = 55.0f;
+    float silver_smoothing = 0.35f;
+    bool silver_wheel_zoom = true;
+    bool silver_pitch_pull_in = true;
+    bool silver_wall_avoidance = true;
+    bool silver_auto_anti_dither = true;
+    bool silver_auto_yield_cinematic = true;
     // Free camera look, motion presets, keyframes and VMD camera playback.
     bool mouse_look = true;
     bool mouse_invert_y = false;
@@ -221,6 +236,35 @@ std::atomic<float> g_first_person_turn_speed{360.0f};
 std::atomic_int g_toggle_key{'9'};
 std::atomic_int g_pause_key{'8'};
 std::atomic_int g_first_person_key{VK_OEM_MINUS};
+// Silver Palace third-person camera settings & state.
+std::atomic_bool g_silver_enabled{false};
+std::atomic_bool g_silver_default_active{false};
+std::atomic_int g_silver_hotkey{VK_F7};
+std::atomic_int g_silver_shoulder_hotkey{0};
+std::atomic<float> g_silver_distance{1.75f};
+std::atomic<float> g_silver_shoulder_offset{0.42f};
+std::atomic<float> g_silver_height_offset{0.02f};
+std::atomic<float> g_silver_fov{55.0f};
+std::atomic<float> g_silver_smoothing{0.35f};
+std::atomic_bool g_silver_wheel_zoom{true};
+std::atomic_bool g_silver_pitch_pull_in{true};
+std::atomic_bool g_silver_wall_avoidance{true};
+std::atomic_bool g_silver_auto_anti_dither{true};
+std::atomic_bool g_silver_auto_yield_cinematic{true};
+std::atomic_bool g_silver_active{false};
+std::atomic_bool g_silver_yielding{false};
+std::atomic_bool g_silver_toggle_request{false};
+std::atomic_bool g_silver_exit_request{false};
+std::atomic_bool g_silver_shoulder_swap_request{false};
+std::atomic<float> g_silver_side_sign{1.0f};
+std::atomic_bool g_silver_wheel_capture{false};
+std::atomic_int g_silver_wheel{0};
+std::atomic<float> g_silver_wheel_offset{0.0f};
+bool g_silver_contract_ready = false;
+bool g_silver_raycast_ready = false;
+int32_t g_raycast_hit_distance_offset = -1;
+bool g_silver_user_dismissed = false;
+double g_silver_last_heartbeat = -1.0;
 std::atomic_bool g_mouse_look_enabled{true};
 std::atomic_bool g_mouse_invert_y{false};
 std::atomic<float> g_mouse_sensitivity{0.1f};
@@ -541,6 +585,14 @@ MethodContract g_contracts[]{
     {"unity.game_object.transform",
         {"UnityEngine.CoreModule.dll", "UnityEngine", "GameObject", "get_transform",
             nullptr, "UnityEngine.Transform", 0}},
+    {"unity.game_object.layer.get",
+        {"UnityEngine.CoreModule.dll", "UnityEngine", "GameObject", "get_layer",
+            nullptr, "System.Int32", 0}},
+    {"unity.physics.raycast",
+        {"UnityEngine.PhysicsModule.dll", "UnityEngine", "Physics", "Raycast",
+            "UnityEngine.Vector3|UnityEngine.Vector3|UnityEngine.RaycastHit&|System.Single|System.Int32|UnityEngine.QueryTriggerInteraction",
+            "System.Boolean", 6},
+        "UnityEngine.Vector3|UnityEngine.Vector3|UnityEngine.RaycastHit|System.Single|System.Int32|UnityEngine.QueryTriggerInteraction"},
     {"unity.game_object.get_component",
         {"UnityEngine.CoreModule.dll", "UnityEngine", "GameObject", "GetComponent",
             "System.Type", "UnityEngine.Component", 1}},
@@ -740,6 +792,12 @@ FieldContract g_fields[]{
     {"snapshot.camera_offset",
         {"Gameplay.Beyond.dll", "Beyond.Gameplay.View", "SnapshotCameraController",
             "m_cameraOffset", "CinemachineCameraOffset"}},
+    {"unity.raycast_hit.point",
+        {"UnityEngine.PhysicsModule.dll", "UnityEngine", "RaycastHit", "m_Point",
+            "UnityEngine.Vector3"}},
+    {"unity.raycast_hit.distance",
+        {"UnityEngine.PhysicsModule.dll", "UnityEngine", "RaycastHit", "m_Distance",
+            "System.Single"}},
 };
 
 MethodContract* Contract(std::string_view key) {
@@ -1019,17 +1077,22 @@ void ObserveRawCameraInput(const RAWINPUT& input, size_t bytes) {
                 (key.Flags & RI_KEY_BREAK) == 0);
             g_raw_keyboard_seen.store(true, std::memory_order_release);
         }
-    } else if (input.header.dwType == RIM_TYPEMOUSE && payload_bytes >= sizeof(RAWMOUSE) &&
-        g_mouse_capture.load(std::memory_order_relaxed)) {
+    } else if (input.header.dwType == RIM_TYPEMOUSE && payload_bytes >= sizeof(RAWMOUSE)) {
         const RAWMOUSE& mouse = input.data.mouse;
-        // Relative counts remain valid when Unity locks/recentres the cursor.
-        // Absolute tablet coordinates must never be interpreted as deltas.
-        if (!(mouse.usFlags & MOUSE_MOVE_ABSOLUTE)) {
-            g_mouse_dx.fetch_add(mouse.lLastX, std::memory_order_relaxed);
-            g_mouse_dy.fetch_add(mouse.lLastY, std::memory_order_relaxed);
-        }
-        if (mouse.usButtonFlags & RI_MOUSE_WHEEL) {
-            g_mouse_wheel.fetch_add(static_cast<short>(mouse.usButtonData),
+        if (g_mouse_capture.load(std::memory_order_relaxed)) {
+            // Relative counts remain valid when Unity locks/recentres the cursor.
+            // Absolute tablet coordinates must never be interpreted as deltas.
+            if (!(mouse.usFlags & MOUSE_MOVE_ABSOLUTE)) {
+                g_mouse_dx.fetch_add(mouse.lLastX, std::memory_order_relaxed);
+                g_mouse_dy.fetch_add(mouse.lLastY, std::memory_order_relaxed);
+            }
+            if (mouse.usButtonFlags & RI_MOUSE_WHEEL) {
+                g_mouse_wheel.fetch_add(static_cast<short>(mouse.usButtonData),
+                    std::memory_order_relaxed);
+            }
+        } else if (g_silver_wheel_capture.load(std::memory_order_relaxed) &&
+            (mouse.usButtonFlags & RI_MOUSE_WHEEL)) {
+            g_silver_wheel.fetch_add(static_cast<short>(mouse.usButtonData),
                 std::memory_order_relaxed);
         }
     }
@@ -1172,6 +1235,8 @@ void InputThreadMain() {
     bool toggle_was_down = false;
     bool pause_was_down = false;
     bool first_person_was_down = false;
+    bool silver_was_down = false;
+    bool silver_shoulder_was_down = false;
     bool character_keys[3]{};
     bool character_focused=false;
     while (!g_input_thread_stop.load(std::memory_order_acquire)) {
@@ -1179,13 +1244,17 @@ void InputThreadMain() {
             g_free_camera_contract_ready;
         const bool first_person_enabled = g_first_person_camera_enabled.load(std::memory_order_acquire) &&
             g_first_person_contract_ready;
+        const bool silver_enabled = g_silver_enabled.load(std::memory_order_acquire) &&
+            g_silver_contract_ready;
         const int toggle_key = g_toggle_key.load(std::memory_order_relaxed);
         const int pause_key = g_pause_key.load(std::memory_order_relaxed);
         const int first_person_key = g_first_person_key.load(std::memory_order_relaxed);
+        const int silver_key = g_silver_hotkey.load(std::memory_order_relaxed);
+        const int silver_shoulder_key = g_silver_shoulder_hotkey.load(std::memory_order_relaxed);
         const bool body_enabled=g_character_preview_enabled.load(std::memory_order_acquire);
         const bool mmd_enabled=g_mmd_enabled.load(std::memory_order_acquire);
         const bool pause_enabled = g_pause_enabled.load(std::memory_order_acquire);
-        const bool focused = (free_enabled || first_person_enabled || body_enabled || mmd_enabled || pause_enabled) &&
+        const bool focused = (free_enabled || first_person_enabled || silver_enabled || body_enabled || mmd_enabled || pause_enabled) &&
             GameWindowHasFocus();
         g_input_focused.store(focused, std::memory_order_release);
         // The keyboard hook exists while the game is focused, so numpad and
@@ -1246,6 +1315,9 @@ void InputThreadMain() {
         const bool first_person_key_down = KeyDown(first_person_key);
 #endif
         const bool first_person_down = focused && first_person_enabled && first_person_key_down;
+        const bool silver_down = focused && silver_enabled && KeyDown(silver_key);
+        const bool silver_shoulder_down = focused && silver_enabled &&
+            g_silver_active.load(std::memory_order_acquire) && KeyDown(silver_shoulder_key);
 
         if (toggle_down && !toggle_was_down) {
             g_toggle_request.store(true, std::memory_order_release);
@@ -1256,10 +1328,18 @@ void InputThreadMain() {
         if (first_person_down && !first_person_was_down) {
             g_first_person_toggle_request.store(true, std::memory_order_release);
         }
+        if (silver_down && !silver_was_down) {
+            g_silver_toggle_request.store(true, std::memory_order_release);
+        }
+        if (silver_shoulder_down && !silver_shoulder_was_down) {
+            g_silver_shoulder_swap_request.store(true, std::memory_order_release);
+        }
 
         toggle_was_down = toggle_down;
         pause_was_down = pause_down;
         first_person_was_down = first_person_down;
+        silver_was_down = silver_down;
+        silver_shoulder_was_down = silver_shoulder_down;
         for (HotkeyRequest& binding : playback_keys) {
             const bool down = focused && free_enabled &&
                 (binding.request->load(std::memory_order_acquire) ? binding.was_down :
@@ -1292,6 +1372,11 @@ void InputThreadMain() {
             g_mouse_look_enabled.load(std::memory_order_relaxed) &&
             g_free_camera_running.load(std::memory_order_acquire);
         g_mouse_capture.store(capture, std::memory_order_relaxed);
+        const bool silver_wheel = focused && silver_enabled &&
+            g_silver_wheel_zoom.load(std::memory_order_relaxed) &&
+            g_silver_active.load(std::memory_order_acquire) &&
+            !g_silver_yielding.load(std::memory_order_acquire);
+        g_silver_wheel_capture.store(silver_wheel, std::memory_order_relaxed);
 #if defined(_WIN32)
         MsgWaitForMultipleObjects(0, nullptr, FALSE, 5, QS_ALLINPUT);
         MSG message{};
@@ -1304,6 +1389,7 @@ void InputThreadMain() {
 #endif
     }
     g_mouse_capture.store(false, std::memory_order_relaxed);
+    g_silver_wheel_capture.store(false, std::memory_order_relaxed);
     g_input_focused.store(false, std::memory_order_release);
 #if defined(_WIN32)
     if (keyboard_hook) {
@@ -1338,6 +1424,7 @@ void RestoreWorldPause(const char* reason) {
 }
 
 void ExitFirstPerson(const char* reason);
+void ExitSilverThirdPerson(const char* reason, bool mark_dismissed = false);
 
 // Implemented in free_camera_runtime.inc.
 void ExitFreeCamera(const char* reason);
@@ -2077,6 +2164,9 @@ bool EnterFirstPerson() {
     if (g_free_camera_active) {
         ExitFreeCamera("switching to first person");
     }
+    if (g_silver_active.load(std::memory_order_acquire)) {
+        ExitSilverThirdPerson("switching to first person", true);
+    }
     void* camera = Invoke(Contract("unity.camera.main"), nullptr, nullptr);
     if (!camera || !IsObjectAlive(camera)) {
         Log("First person camera could not capture the active Unity camera.");
@@ -2273,6 +2363,8 @@ void PumpFirstPerson(bool allow_thread_capture = true,bool full_frame = true) {
     }
 }
 
+#include "silver_third_person_runtime.inc"
+
 // Time.unscaledDeltaTime keeps being read while Time.timeScale is 0, so it is
 // the heartbeat for the hotkeys and for the free camera while the world is
 // frozen. The guard stops managed calls made from here from re-entering.
@@ -2300,6 +2392,15 @@ float __fastcall DetourTimeUnscaledDelta(void* method) {
             PumpFirstPerson(false,false);
             g_first_person_last_heartbeat=now;
         }
+        if (g_silver_exit_request.load(std::memory_order_acquire) ||
+            g_silver_toggle_request.load(std::memory_order_acquire) ||
+            g_silver_shoulder_swap_request.load(std::memory_order_acquire) ||
+            (g_silver_active.load(std::memory_order_acquire) &&
+             !g_silver_enabled.load(std::memory_order_acquire)) ||
+            now - g_silver_last_heartbeat >= 0.02) {
+            PumpSilverThirdPerson(false);
+            g_silver_last_heartbeat = now;
+        }
         if (g_free_camera_active) {
             ApplyFreeCameraHeartbeat();
         }
@@ -2321,6 +2422,13 @@ void __fastcall DetourPushState(void* instance, void* state, void* method) {
        g_first_person_exit_request.load(std::memory_order_acquire)||
        (g_first_person_active.load(std::memory_order_acquire)&&
         !g_first_person_camera_enabled.load(std::memory_order_acquire))))PumpFirstPerson(true,false);
+    if (unity_thread && (g_silver_toggle_request.load(std::memory_order_acquire) ||
+        g_silver_exit_request.load(std::memory_order_acquire) ||
+        g_silver_shoulder_swap_request.load(std::memory_order_acquire) ||
+        (g_silver_active.load(std::memory_order_acquire) &&
+         !g_silver_enabled.load(std::memory_order_acquire)))) {
+        PumpSilverThirdPerson(true);
+    }
     if(unity_thread&&g_first_person_active.load(std::memory_order_acquire)) {
         void* camera=Invoke(Contract("unity.camera.main"),nullptr,nullptr);
         if(!camera||camera!=g_active_camera||!IsObjectAlive(g_active_camera))
@@ -2331,10 +2439,27 @@ void __fastcall DetourPushState(void* instance, void* state, void* method) {
         g_first_person_camera_enabled.load(std::memory_order_acquire)&&
         !g_first_person_exit_request.load(std::memory_order_acquire)&&
         FirstPersonTargetIsCurrent()&&FirstPersonBrainDrivesCamera(instance);
+    bool silver_active_frame = false;
+    if (!first_person && !g_free_camera_active && state && unity_thread &&
+        g_silver_active.load(std::memory_order_acquire) &&
+        g_silver_enabled.load(std::memory_order_acquire) &&
+        !g_silver_exit_request.load(std::memory_order_acquire)) {
+        const bool should_yield = SilverShouldYield(instance);
+        const bool was_yielding = g_silver_yielding.exchange(should_yield, std::memory_order_acq_rel);
+        if (should_yield) {
+            if (!was_yielding) {
+                ResetSilverSmoothing();
+            }
+        } else {
+            silver_active_frame = true;
+        }
+    }
     ScopedGlobalFovState global_fov_scope(instance,state);
-    ScopedFirstPersonState first_person_scope(state,first_person);
+    ScopedFirstPersonState first_person_scope(state, first_person || silver_active_frame);
     if (first_person && first_person_scope.state) {
         ApplyFirstPersonState(state);
+    } else if (silver_active_frame && first_person_scope.state) {
+        ApplySilverThirdPersonState(state);
     } else if (state && g_free_camera_active && g_state_layout.ready &&
         BrainDrivesActiveCamera(instance)) {
         ApplyFreeCameraState(state);
@@ -2357,6 +2482,7 @@ void __fastcall DetourTailLateTick(void* instance, float deltaTime, void* method
     CharacterOutline::Pump();
     PumpFreeCameraControl();
     PumpFirstPerson();
+    PumpSilverThirdPerson();
     if (g_free_camera_active) {
         ApplyFreeCamera();
     }
@@ -2369,7 +2495,10 @@ void __fastcall DetourCameraTick(void* instance, void* method) {
 #if defined(__ANDROID__)
     if (!AndroidCameraReady()) return;
 #endif
-    if (g_disable_dither_enabled.load(std::memory_order_acquire) &&
+    const bool silver_dither = g_silver_active.load(std::memory_order_acquire) &&
+        g_silver_auto_anti_dither.load(std::memory_order_relaxed) &&
+        !g_silver_yielding.load(std::memory_order_acquire);
+    if ((g_disable_dither_enabled.load(std::memory_order_acquire) || silver_dither) &&
         g_dither_contract_ready) {
         InvokeVoid(Contract("camera.force_clear_dither"), instance, nullptr);
     }
@@ -2380,6 +2509,7 @@ void __fastcall DetourCameraTick(void* instance, void* method) {
         CharacterOutline::Pump();
         PumpFreeCamera();
         PumpFirstPerson();
+        PumpSilverThirdPerson();
     }
 }
 
@@ -2537,6 +2667,20 @@ CameraConfiguration ParseConfiguration(const char* raw_configuration) {
         else if (key == "toggle_hotkey") config.toggle_key = ParseVirtualKey(value, config.toggle_key);
         else if (key == "pause_hotkey") config.pause_key = ParseVirtualKey(value, config.pause_key);
         else if (key == "first_person_hotkey") config.first_person_key = ParseVirtualKey(value, config.first_person_key);
+        else if (key == "silver_third_person_enabled") config.silver_enabled = ParseBoolean(value, config.silver_enabled);
+        else if (key == "silver_third_person_default_active") config.silver_default_active = ParseBoolean(value, config.silver_default_active);
+        else if (key == "silver_third_person_hotkey") config.silver_hotkey = ParseVirtualKey(value, config.silver_hotkey);
+        else if (key == "silver_third_person_shoulder_hotkey") config.silver_shoulder_hotkey = ParseVirtualKey(value, config.silver_shoulder_hotkey);
+        else if (key == "silver_third_person_distance") config.silver_distance = ParseFloat(value, config.silver_distance);
+        else if (key == "silver_third_person_shoulder_offset") config.silver_shoulder_offset = ParseFloat(value, config.silver_shoulder_offset);
+        else if (key == "silver_third_person_height_offset") config.silver_height_offset = ParseFloat(value, config.silver_height_offset);
+        else if (key == "silver_third_person_fov") config.silver_fov = ParseFloat(value, config.silver_fov);
+        else if (key == "silver_third_person_smoothing") config.silver_smoothing = ParseFloat(value, config.silver_smoothing);
+        else if (key == "silver_third_person_wheel_zoom") config.silver_wheel_zoom = ParseBoolean(value, config.silver_wheel_zoom);
+        else if (key == "silver_third_person_pitch_pull_in") config.silver_pitch_pull_in = ParseBoolean(value, config.silver_pitch_pull_in);
+        else if (key == "silver_third_person_wall_avoidance") config.silver_wall_avoidance = ParseBoolean(value, config.silver_wall_avoidance);
+        else if (key == "silver_third_person_auto_anti_dither") config.silver_auto_anti_dither = ParseBoolean(value, config.silver_auto_anti_dither);
+        else if (key == "silver_third_person_auto_yield_cinematic") config.silver_auto_yield_cinematic = ParseBoolean(value, config.silver_auto_yield_cinematic);
         else if (key == "free_camera_mouse_look") config.mouse_look = ParseBoolean(value, config.mouse_look);
         else if (key == "mouse_invert_y") config.mouse_invert_y = ParseBoolean(value, config.mouse_invert_y);
         else if (key == "mouse_sensitivity") config.mouse_sensitivity = ParseFloat(value, config.mouse_sensitivity);
@@ -2671,6 +2815,16 @@ CameraConfiguration ParseConfiguration(const char* raw_configuration) {
         std::clamp(config.first_person_side_look_limit, 30.0f, 170.0f);
     config.first_person_turn_speed =
         std::clamp(config.first_person_turn_speed, 30.0f, 1080.0f);
+    config.silver_distance = std::isfinite(config.silver_distance)
+        ? std::clamp(config.silver_distance, 0.6f, 4.5f) : 1.75f;
+    config.silver_shoulder_offset = std::isfinite(config.silver_shoulder_offset)
+        ? std::clamp(config.silver_shoulder_offset, -1.2f, 1.2f) : 0.42f;
+    config.silver_height_offset = std::isfinite(config.silver_height_offset)
+        ? std::clamp(config.silver_height_offset, -0.6f, 0.6f) : 0.02f;
+    config.silver_fov = std::isfinite(config.silver_fov)
+        ? std::clamp(config.silver_fov, 30.0f, 110.0f) : 55.0f;
+    config.silver_smoothing = std::isfinite(config.silver_smoothing)
+        ? std::clamp(config.silver_smoothing, 0.0f, 0.90f) : 0.35f;
     config.mouse_sensitivity = std::clamp(config.mouse_sensitivity, 0.01f, 2.0f);
     config.smoothing = std::clamp(config.smoothing, 0.0f, 0.95f);
     config.motion_speed = std::clamp(config.motion_speed, -20.0f, 20.0f);
@@ -2810,9 +2964,37 @@ bool ResolveContracts() {
         ready("unity.camera.fov.get") &&
         g_state_layout.ready;
 
+    g_silver_contract_ready =
+#if !defined(__ANDROID__)
+        (ready("camera_manager.tail_late_tick") || ready("camera.process_dither")) &&
+#endif
+        ready("cinemachine.push_state") &&
+        ready("player_controller.get_main_character") &&
+        ready("entity.get_model_com") &&
+        ready("base_model_component.get_model_go") &&
+        ready("unity.game_object.transform") &&
+        ready("unity.object.op_equality") &&
+        ready("unity.component.game_object") &&
+        ready("unity.transform.position.get") &&
+        ready("unity.camera.main") &&
+        g_state_layout.ready;
+
+    int32_t hit_dist_offset = -1;
+    int32_t hit_point_offset = -1;
+    if (StructFieldOffset("unity.raycast_hit.distance", hit_dist_offset)) {
+        g_raycast_hit_distance_offset = hit_dist_offset;
+    } else if (StructFieldOffset("unity.raycast_hit.point", hit_point_offset) && hit_point_offset == 0) {
+        g_raycast_hit_distance_offset = 0x1C;
+    } else {
+        g_raycast_hit_distance_offset = -1;
+    }
+    g_silver_raycast_ready = ready("unity.physics.raycast") && g_raycast_hit_distance_offset >= 0;
+
     Log(std::string("Camera feature contracts: free_camera=") +
         (g_free_camera_contract_ready ? "ready" : "unavailable") +
         ", first_person=" + (g_first_person_contract_ready ? "ready" : "unavailable") +
+        ", silver_third_person=" + (g_silver_contract_ready ? "ready" : "unavailable") +
+        ", silver_raycast=" + (g_silver_raycast_ready ? "ready" : "unavailable") +
         ", anti_dither=" + (g_dither_contract_ready ? "ready" : "unavailable") +
         ", time_heartbeat=" +
         (g_time_heartbeat_contract_ready ? "ready" : "unavailable"));
@@ -2836,7 +3018,7 @@ bool ResolveContracts() {
             ready("unity.game_object.get_component") &&
             g_animator_class.type_object) ? "ready" : "unavailable"));
     return g_free_camera_contract_ready || g_dither_contract_ready ||
-        g_first_person_contract_ready || g_pause_contract_ready;
+        g_first_person_contract_ready || g_silver_contract_ready || g_pause_contract_ready;
 }
 
 #if defined(__ANDROID__)
@@ -2869,8 +3051,9 @@ bool InstallHook() {
     g_time_heartbeat_contract_ready = g_time_heartbeat_contract_ready && heartbeat;
     g_free_camera_contract_ready = g_free_camera_contract_ready && push && g_state_layout.ready && (control_pump || heartbeat);
     g_first_person_contract_ready = g_first_person_contract_ready && push && control_pump;
+    g_silver_contract_ready = g_silver_contract_ready && push && control_pump;
     g_pause_contract_ready = g_pause_contract_ready && (control_pump || heartbeat);
-    return g_free_camera_contract_ready || g_first_person_contract_ready || g_dither_contract_ready || g_pause_contract_ready;
+    return g_free_camera_contract_ready || g_first_person_contract_ready || g_silver_contract_ready || g_dither_contract_ready || g_pause_contract_ready;
 }
 
 #else
@@ -2982,13 +3165,37 @@ BE_Result BE_CALL ConfigurationChanged(const char* raw_configuration) {
     const bool free_camera = config.enabled && config.free_camera_enabled && g_free_camera_contract_ready;
     const bool anti_dither = config.enabled && config.disable_dither_enabled && g_dither_contract_ready;
     const bool first_person = config.enabled && config.first_person_camera_enabled && g_first_person_contract_ready;
+    const bool silver = config.enabled && config.silver_enabled && g_silver_contract_ready;
     const bool was_free = g_free_camera_enabled.load(std::memory_order_acquire);
     const bool was_first_person = g_first_person_camera_enabled.load(std::memory_order_acquire);
+    const bool was_silver = g_silver_enabled.load(std::memory_order_acquire);
+    const bool was_silver_default = g_silver_default_active.load(std::memory_order_acquire);
+    const float prev_silver_distance = g_silver_distance.load(std::memory_order_relaxed);
 
     g_free_camera_enabled.store(free_camera, std::memory_order_release);
     g_disable_dither_enabled.store(anti_dither, std::memory_order_release);
     g_pause_enabled.store(config.enabled && config.pause_enabled && g_pause_contract_ready, std::memory_order_release);
     g_first_person_camera_enabled.store(first_person, std::memory_order_release);
+    g_silver_enabled.store(silver, std::memory_order_release);
+    g_silver_default_active.store(config.silver_default_active, std::memory_order_release);
+    g_silver_hotkey.store(config.silver_hotkey, std::memory_order_release);
+    g_silver_shoulder_hotkey.store(config.silver_shoulder_hotkey, std::memory_order_release);
+    g_silver_distance.store(config.silver_distance, std::memory_order_release);
+    g_silver_shoulder_offset.store(config.silver_shoulder_offset, std::memory_order_release);
+    g_silver_height_offset.store(config.silver_height_offset, std::memory_order_release);
+    g_silver_fov.store(config.silver_fov, std::memory_order_release);
+    g_silver_smoothing.store(config.silver_smoothing, std::memory_order_release);
+    g_silver_wheel_zoom.store(config.silver_wheel_zoom, std::memory_order_release);
+    g_silver_pitch_pull_in.store(config.silver_pitch_pull_in, std::memory_order_release);
+    g_silver_wall_avoidance.store(config.silver_wall_avoidance, std::memory_order_release);
+    g_silver_auto_anti_dither.store(config.silver_auto_anti_dither, std::memory_order_release);
+    g_silver_auto_yield_cinematic.store(config.silver_auto_yield_cinematic, std::memory_order_release);
+    if (std::abs(prev_silver_distance - config.silver_distance) > 0.001f) {
+        g_silver_wheel_offset.store(0.0f, std::memory_order_relaxed);
+    }
+    if ((!was_silver && silver) || (!was_silver_default && config.silver_default_active)) {
+        g_silver_user_dismissed = false;
+    }
     g_global_fov_enabled.store(config.enabled&&config.global_fov_enabled,
         std::memory_order_release);
     g_global_fov.store(config.global_fov,std::memory_order_release);
@@ -3077,7 +3284,10 @@ BE_Result BE_CALL ConfigurationChanged(const char* raw_configuration) {
     if (was_first_person && !first_person) {
         g_first_person_exit_request.store(true, std::memory_order_release);
     }
-    g_state.store(free_camera || anti_dither || first_person || g_pause_enabled.load() || g_global_fov_enabled.load() || g_character_preview_enabled.load() ||
+    if (was_silver && !silver) {
+        g_silver_exit_request.store(true, std::memory_order_release);
+    }
+    g_state.store(free_camera || anti_dither || first_person || silver || g_pause_enabled.load() || g_global_fov_enabled.load() || g_character_preview_enabled.load() ||
             g_mmd_enabled.load() || (config.enabled && config.character_outline_enabled)
         ? ModuleState::Active
         : ModuleState::Disabled, std::memory_order_release);
@@ -3122,6 +3332,7 @@ void BE_CALL Shutdown() {
     g_free_camera_enabled.store(false, std::memory_order_release);
     g_disable_dither_enabled.store(false, std::memory_order_release);
     g_first_person_camera_enabled.store(false, std::memory_order_release);
+    g_silver_enabled.store(false, std::memory_order_release);
     g_global_fov_enabled.store(false,std::memory_order_release);
     g_free_camera_follow_character.store(false,std::memory_order_release);
     g_mmd_enabled.store(false, std::memory_order_release);
@@ -3132,6 +3343,7 @@ void BE_CALL Shutdown() {
     StopMmd();
     g_camera_files.Stop();
     ExitFirstPerson("shutdown");
+    ExitSilverThirdPerson("shutdown");
     ExitFreeCamera("shutdown");
     ReleaseCameraRoot();
     if (g_host && g_host->release_module_hooks) {
@@ -3148,6 +3360,7 @@ void BE_CALL Shutdown() {
 #endif
     g_free_camera_active = false;
     g_first_person_active.store(false, std::memory_order_release);
+    g_silver_active.store(false, std::memory_order_release);
     g_state.store(ModuleState::Stopped, std::memory_order_release);
     g_host = nullptr;
 }
