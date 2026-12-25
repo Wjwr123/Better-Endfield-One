@@ -158,8 +158,14 @@ set_target_properties(BetterEndfieldNext.UiModule PROPERTIES
 
 add_library(BetterEndfieldNext.Camera SHARED
     modules/camera/module.cpp
+    modules/camera/first_person_mesh.h
+    modules/camera/first_person_retry.h
+    modules/camera/first_person_profiles.h
+    modules/camera/first_person_profiles.generated.inc
+    modules/camera/first_person_runtime.inc
     modules/camera/free_camera_runtime.inc
     modules/camera/character_motion_runtime.inc
+    modules/camera/character_outline_runtime.inc
     modules/camera/mmd_director_runtime.inc
     modules/camera/mmd_library.h
     modules/camera/mmd_overlay_protocol.h

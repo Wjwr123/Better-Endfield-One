@@ -32,6 +32,14 @@ public sealed class FreeCameraExtras
     public bool GlobalFovEnabled { get; set; }
     public double GlobalFieldOfView { get; set; } = 60.0;
     public bool FollowCharacter { get; set; }
+    public bool FirstPersonEnabled { get; set; } = false;
+    public string FirstPersonHotkey { get; set; } = "-";
+    public double FirstPersonFieldOfView { get; set; } = 75.0;
+    public bool FirstPersonHideHead { get; set; } = true;
+    public bool FirstPersonFillNeckHole { get; set; } = true;
+    public double FirstPersonNeckPlugScale { get; set; } = 1.0;
+    public double FirstPersonSideLookLimit { get; set; } = 90.0;
+    public double FirstPersonTurnSpeed { get; set; } = 360.0;
     public string MotionPreset { get; set; } = "orbit";
     public double MotionSpeed { get; set; } = 1.0;
     public double OrbitSpeed { get; set; } = 20.0;
@@ -92,8 +100,8 @@ public sealed class FreeCameraExtras
     public string MmdCameraModeHotkey { get; set; } = "NUMPAD5";
     public string MmdOverlayHotkey { get; set; } = "SUBTRACT";
 
-    // The camera module must load for MMD playback even without the free camera.
-    public bool RequiresCameraModule => MmdEnabled || GlobalFovEnabled || CharacterOutlineEnabled;
+    // The camera module must load for MMD, global FOV, outlines, or first-person playback even without the free camera.
+    public bool RequiresCameraModule => MmdEnabled || GlobalFovEnabled || CharacterOutlineEnabled || FirstPersonEnabled;
 
     // MMD music plays through the Music module's local channel.
     public bool RequiresMusicModule => MmdEnabled && MmdMusicEnabled;
@@ -116,6 +124,14 @@ public sealed class FreeCameraExtras
         Line("global_fov_enabled", Boolean(GlobalFovEnabled));
         Line("global_fov", Number(GlobalFieldOfView));
         Line("free_camera_follow_character", Boolean(FollowCharacter));
+        Line("first_person_camera_enabled", Boolean(FirstPersonEnabled));
+        Line("first_person_hotkey", FirstPersonHotkey);
+        Line("first_person_fov", Number(FirstPersonFieldOfView));
+        Line("first_person_hide_head", Boolean(FirstPersonHideHead));
+        Line("first_person_fill_neck_hole", Boolean(FirstPersonFillNeckHole));
+        Line("first_person_neck_plug_scale", Number(FirstPersonNeckPlugScale));
+        Line("first_person_side_look_limit", Number(FirstPersonSideLookLimit));
+        Line("first_person_turn_speed", Number(FirstPersonTurnSpeed));
         Line("motion_preset", MotionPreset);
         Line("motion_speed", Number(MotionSpeed));
         Line("orbit_speed", Number(OrbitSpeed));
@@ -211,6 +227,14 @@ public sealed class FreeCameraExtras
         extras.GlobalFovEnabled = Boolean("global_fov_enabled", false);
         extras.GlobalFieldOfView = System.Math.Clamp(Number("global_fov", 60), 5, 150);
         extras.FollowCharacter = Boolean("free_camera_follow_character", false);
+        extras.FirstPersonEnabled = Boolean("first_person_camera_enabled", Boolean("first_person_enabled", false));
+        extras.FirstPersonHotkey = Text("first_person_hotkey", "-");
+        extras.FirstPersonFieldOfView = System.Math.Clamp(Number("first_person_fov", 75), 20, 120);
+        extras.FirstPersonHideHead = Boolean("first_person_hide_head", true);
+        extras.FirstPersonFillNeckHole = Boolean("first_person_fill_neck_hole", true);
+        extras.FirstPersonNeckPlugScale = System.Math.Clamp(Number("first_person_neck_plug_scale", 1.0), 0.2, 3.0);
+        extras.FirstPersonSideLookLimit = System.Math.Clamp(Number("first_person_side_look_limit", 90), 30, 170);
+        extras.FirstPersonTurnSpeed = System.Math.Clamp(Number("first_person_turn_speed", 360), 30, 1080);
         string preset = Text("motion_preset", extras.MotionPreset).ToLowerInvariant();
         extras.MotionPreset = System.Array.IndexOf(MotionPresets, preset) >= 0 ? preset : "orbit";
         extras.MotionSpeed = Number("motion_speed", extras.MotionSpeed);

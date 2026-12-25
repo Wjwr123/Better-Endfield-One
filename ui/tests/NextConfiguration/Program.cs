@@ -37,8 +37,13 @@ static class Program
         string pause = Camera(configuration);
         Require(pause.Contains("\nenabled=true\n", StringComparison.Ordinal) && pause.Contains("\npause_enabled=true\n", StringComparison.Ordinal), "Freeze alone must load and enable the camera module.");
         Require(pause.Contains("\nfree_camera_enabled=false\n", StringComparison.Ordinal), "Standalone freeze must not enable free camera.");
-        Require(!pause.Contains("first_person", StringComparison.Ordinal), "Next must not publish retired settings.");
+        Require(pause.Contains("\nfirst_person_camera_enabled=false\n", StringComparison.Ordinal), "First-person must default to disabled.");
         configuration.PauseGameInFreeCamera = false;
+        configuration.FreeCameraExtras.FirstPersonEnabled = true;
+        Require(Camera(configuration).Contains("\nenabled=true\n", StringComparison.Ordinal) &&
+            Camera(configuration).Contains("\nfirst_person_camera_enabled=true\n", StringComparison.Ordinal) &&
+            configuration.RequiresInjection(), "First-person alone must load the camera module and require injection.");
+        configuration.FreeCameraExtras.FirstPersonEnabled = false;
         configuration.FreeCameraExtras.MmdEnabled = true;
         Require(Camera(configuration).Contains("\nenabled=true\n", StringComparison.Ordinal), "MMD alone must still enable its camera runtime.");
         configuration.FreeCameraExtras.MmdEnabled = false;

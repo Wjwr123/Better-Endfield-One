@@ -60,6 +60,17 @@
                            Foreground="{DynamicResource UiSecondaryForeground}" />
             </StackPanel>
         </local:MyCard>
+        <local:MyCard Title="第一人称" CanSwap="True" Margin="{DynamicResource UiCardMargin}">
+            <StackPanel Margin="{DynamicResource UiCardContentMargin}">
+                <CheckBox Style="{DynamicResource UiSettingToggle}" x:Name="FirstPersonToggle" Content="启用第一人称视角" Margin="0,0,0,6" />
+                <TextBlock Text="{DynamicResource Loc.Camera.FirstPerson}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource UiSecondaryForeground}" Margin="0,0,0,12" />
+                <StackPanel x:Name="FirstPersonRows" />
+                <CheckBox Style="{DynamicResource UiSettingToggle}" x:Name="FirstPersonHideHeadToggle" Content="隐藏遮挡视线的头部" Margin="0,2,0,8" />
+                <CheckBox Style="{DynamicResource UiSettingToggle}" x:Name="FirstPersonFillNeckToggle" Content="填补颈部开口" Margin="0,0,0,10" />
+                <StackPanel x:Name="FirstPersonDetailRows" />
+            </StackPanel>
+        </local:MyCard>
         </StackPanel>
 
         <StackPanel x:Name="SectionMotion" Visibility="Collapsed">

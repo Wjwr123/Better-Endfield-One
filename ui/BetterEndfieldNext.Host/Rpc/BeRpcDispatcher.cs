@@ -662,6 +662,14 @@ public sealed partial class BeRpcDispatcher
             case "mod.FreeCameraExtras.GlobalFovEnabled": mod.FreeCameraExtras.GlobalFovEnabled = value.GetBoolean(); return true;
             case "mod.FreeCameraExtras.GlobalFieldOfView": mod.FreeCameraExtras.GlobalFieldOfView = value.GetDouble(); return true;
             case "mod.FreeCameraExtras.FollowCharacter": mod.FreeCameraExtras.FollowCharacter = value.GetBoolean(); return true;
+            case "mod.FreeCameraExtras.FirstPersonEnabled": mod.FreeCameraExtras.FirstPersonEnabled = value.GetBoolean(); return true;
+            case "mod.FreeCameraExtras.FirstPersonHotkey": mod.FreeCameraExtras.FirstPersonHotkey = ParseHotkey(value); return true;
+            case "mod.FreeCameraExtras.FirstPersonFieldOfView": mod.FreeCameraExtras.FirstPersonFieldOfView = Math.Clamp(value.GetDouble(), 20.0, 120.0); return true;
+            case "mod.FreeCameraExtras.FirstPersonHideHead": mod.FreeCameraExtras.FirstPersonHideHead = value.GetBoolean(); return true;
+            case "mod.FreeCameraExtras.FirstPersonFillNeckHole": mod.FreeCameraExtras.FirstPersonFillNeckHole = value.GetBoolean(); return true;
+            case "mod.FreeCameraExtras.FirstPersonNeckPlugScale": mod.FreeCameraExtras.FirstPersonNeckPlugScale = Math.Clamp(value.GetDouble(), 0.2, 3.0); return true;
+            case "mod.FreeCameraExtras.FirstPersonSideLookLimit": mod.FreeCameraExtras.FirstPersonSideLookLimit = Math.Clamp(value.GetDouble(), 30.0, 170.0); return true;
+            case "mod.FreeCameraExtras.FirstPersonTurnSpeed": mod.FreeCameraExtras.FirstPersonTurnSpeed = Math.Clamp(value.GetDouble(), 30.0, 1080.0); return true;
             case "mod.FreeCameraExtras.MmdEnabled": mod.FreeCameraExtras.MmdEnabled = value.GetBoolean(); return true;
             case "mod.MobileUiEnabled": mod.MobileUiEnabled = value.GetBoolean(); return true;
             case "mod.HideUidEnabled": mod.HideUidEnabled = value.GetBoolean(); return true;

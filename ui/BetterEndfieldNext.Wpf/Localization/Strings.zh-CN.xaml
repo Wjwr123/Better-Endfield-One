@@ -16,6 +16,7 @@
     <sys:String x:Key="Loc.Camera.Controls">按设定的热键进入或退出自由视角。进入时记录主相机的位置、朝向和视野，退出时恢复。鼠标转向，方向键移动，Page Up / Page Down 升降，Shift 加速，Ctrl 减速。冻结时间后仍可移动。切换场景或主相机时自动退出。</sys:String>
     <sys:String x:Key="Loc.Camera.Follow">跟随人物移动时保持镜头方向。切换角色或传送后重新定位，运镜播放时暂停跟随。</sys:String>
     <sys:String x:Key="Loc.Camera.Global">仅影响普通主相机。自由视角和导入运镜保留各自的视野。关闭后，游戏会在下次更新相机时恢复原视野。</sys:String>
+    <sys:String x:Key="Loc.Camera.FirstPerson">按设定的热键（默认主键盘减号 -）进入或退出第一人称视角。视点跟随当前角色头部，支持自动隐藏头部模型与填补颈部开口。若同时启用会客室媒体屏，建议错开两者热键。</sys:String>
     <sys:String x:Key="Loc.Outline.Hotkey">显示 / 隐藏角色描边快捷键</sys:String>
     <sys:String x:Key="Loc.Outline.Slot">{0} 号位</sys:String>
     <sys:String x:Key="Loc.Outline.Color">选择描边颜色</sys:String>

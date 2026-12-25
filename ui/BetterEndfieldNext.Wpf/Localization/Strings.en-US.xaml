@@ -21,6 +21,7 @@
     <sys:String x:Key="Loc.Camera.Controls">Press the hotkey to enter or exit free camera. The main camera’s position, orientation and FOV are saved on entry and restored on exit. Use the mouse to look around, arrow keys to move, and Page Up / Page Down to move up or down. Hold Shift to speed up or Ctrl to slow down. You can still move while time is frozen. Changing scenes or switching the main camera exits free camera.</sys:String>
     <sys:String x:Key="Loc.Camera.Follow">The camera follows the character without turning. It repositions after a character switch or teleport. Following pauses during camera playback.</sys:String>
     <sys:String x:Key="Loc.Camera.Global">Only affects the main gameplay camera. Free camera and imported camera tracks keep their own FOV. When disabled, the original FOV returns on the next camera update.</sys:String>
+    <sys:String x:Key="Loc.Camera.FirstPerson">Press the hotkey (default main-row minus -) to enter or exit first-person view. The camera tracks the active character’s head with optional head hiding and neck cap filling.</sys:String>
     <sys:String x:Key="Loc.Outline.Hotkey">Toggle character outlines</sys:String>
     <sys:String x:Key="Loc.Outline.Slot">Slot {0}</sys:String>
     <sys:String x:Key="Loc.Outline.Color">Choose outline color</sys:String>
@@ -48,6 +49,15 @@
     <sys:String x:Key="Loc.Source.全局视野">Global FOV</sys:String>
     <sys:String x:Key="Loc.Source.修改全局视野">Override global FOV</sys:String>
     <sys:String x:Key="Loc.Source.全局视野（FOV）">Global FOV</sys:String>
+    <sys:String x:Key="Loc.Source.第一人称">First-Person Camera</sys:String>
+    <sys:String x:Key="Loc.Source.启用第一人称视角">Enable first-person camera</sys:String>
+    <sys:String x:Key="Loc.Source.第一人称热键">First-person hotkey</sys:String>
+    <sys:String x:Key="Loc.Source.第一人称视野（FOV）">First-person FOV</sys:String>
+    <sys:String x:Key="Loc.Source.隐藏遮挡视线的头部">Hide obstructing head mesh</sys:String>
+    <sys:String x:Key="Loc.Source.填补颈部开口">Fill neck opening</sys:String>
+    <sys:String x:Key="Loc.Source.颈口识别范围">Neck opening search range</sys:String>
+    <sys:String x:Key="Loc.Source.侧看角度上限">Idle side-look limit</sys:String>
+    <sys:String x:Key="Loc.Source.静止转身速度">Idle turn speed</sys:String>
     <sys:String x:Key="Loc.Source.点击后按单键或组合键，Backspace / Delete 清空，点击其他位置取消">Click and press a key or key combination. Backspace or Delete clears the hotkey. Click elsewhere to cancel.</sys:String>
     <sys:String x:Key="Loc.Source.未设置">Unassigned</sys:String>
     <sys:String x:Key="Loc.Source.请按下快捷键">Press a hotkey</sys:String>

@@ -198,6 +198,8 @@ internal sealed class ModConfiguration
         CombatStatsEnabled ||
         UiEnhancementEnabled ||
         FreeCameraEnabled ||
+        PauseGameInFreeCamera ||
+        FreeCameraExtras.RequiresCameraModule ||
         ContinuousSpecialDashEnabled ||
         (MediaScreen != null && MediaScreen.Enabled) ||
         (WeaponAppearance != null && WeaponAppearance.Enabled) ||

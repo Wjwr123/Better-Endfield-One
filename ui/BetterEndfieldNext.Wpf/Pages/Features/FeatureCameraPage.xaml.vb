@@ -52,9 +52,14 @@ Partial Public Class FeatureCameraPage
     Private ReadOnly HotkeyBoxes As New Dictionary(Of String, MyHotkeyBox)(StringComparer.Ordinal)
     Private ReadOnly FreeCameraHotkeyBox As New MyHotkeyBox()
     Private ReadOnly PauseWorldHotkeyBox As New MyHotkeyBox()
+    Private ReadOnly FirstPersonHotkeyBox As New MyHotkeyBox()
     Private ReadOnly MovementSpeedSlider As New BeSlider(0.1, 100, 0.1, 5, "", breakpoint:=10, upperStep:=1)
     Private ReadOnly FieldOfViewSlider As New BeSlider(20, 120, 1, 60, "°")
     Private ReadOnly GlobalFieldOfViewSlider As New BeSlider(5, 150, 1, 60, "°")
+    Private ReadOnly FirstPersonFovSlider As New BeSlider(20, 120, 1, 75, "°")
+    Private ReadOnly FirstPersonNeckScaleSlider As New BeSlider(0.2, 3.0, 0.1, 1.0, "")
+    Private ReadOnly FirstPersonSideLimitSlider As New BeSlider(30, 170, 5, 90, "°")
+    Private ReadOnly FirstPersonTurnSpeedSlider As New BeSlider(30, 1080, 10, 360, "°/s")
     Private ReadOnly SlotControls As New List(Of OutlineSlot)
     Private ReadOnly MotionScaleSlider As New BeSlider(0, 500, 1, 1, "ratio-percent")
     Private ReadOnly MusicGainSlider As New BeSlider(0, 200, 1, 1, "ratio-percent")
@@ -81,11 +86,17 @@ Partial Public Class FeatureCameraPage
         BuildOutlineSlots()
         Automation.AutomationProperties.SetName(FreeCameraHotkeyBox, TrSource("自由视角热键"))
         Automation.AutomationProperties.SetName(PauseWorldHotkeyBox, TrSource("时间冻结热键"))
+        Automation.AutomationProperties.SetName(FirstPersonHotkeyBox, TrSource("第一人称热键"))
         FreeCameraRows.Children.Add(New BeRow("自由视角热键", FreeCameraHotkeyBox))
         FreeCameraRows.Children.Add(New BeRow("移动速度", MovementSpeedSlider))
         FreeCameraRows.Children.Add(New BeRow("视野（FOV）", FieldOfViewSlider))
         PauseRows.Children.Add(New BeRow("时间冻结热键", PauseWorldHotkeyBox))
         GlobalFovRows.Children.Add(New BeRow("全局视野（FOV）", GlobalFieldOfViewSlider))
+        FirstPersonRows.Children.Add(New BeRow("第一人称热键", FirstPersonHotkeyBox))
+        FirstPersonRows.Children.Add(New BeRow("第一人称视野（FOV）", FirstPersonFovSlider))
+        FirstPersonDetailRows.Children.Add(New BeRow("颈口识别范围", FirstPersonNeckScaleSlider))
+        FirstPersonDetailRows.Children.Add(New BeRow("侧看角度上限", FirstPersonSideLimitSlider))
+        FirstPersonDetailRows.Children.Add(New BeRow("静止转身速度", FirstPersonTurnSpeedSlider))
         BuildHotkeyGrid()
         BuildCombos()
         BindToggles()
@@ -197,6 +208,9 @@ Partial Public Class FeatureCameraPage
         BindToggle(FollowCharacterToggle, "mod.FreeCameraExtras.FollowCharacter")
         BindToggle(PauseGameToggle, "mod.PauseGameInFreeCamera")
         BindToggle(GlobalFovToggle, "mod.FreeCameraExtras.GlobalFovEnabled")
+        BindToggle(FirstPersonToggle, "mod.FreeCameraExtras.FirstPersonEnabled")
+        BindToggle(FirstPersonHideHeadToggle, "mod.FreeCameraExtras.FirstPersonHideHead")
+        BindToggle(FirstPersonFillNeckToggle, "mod.FreeCameraExtras.FirstPersonFillNeckHole")
         BindToggle(MouseLookToggle, "mod.FreeCameraExtras.MouseLook")
         BindToggle(MouseInvertYToggle, "mod.FreeCameraExtras.MouseInvertY")
         BindToggle(KeyframeLoopToggle, "mod.FreeCameraExtras.KeyframeLoop")
@@ -224,6 +238,10 @@ Partial Public Class FeatureCameraPage
         BindSlider(MovementSpeedSlider, "mod.FreeCameraMovementSpeed")
         BindSlider(FieldOfViewSlider, "mod.FreeCameraFieldOfView")
         BindSlider(GlobalFieldOfViewSlider, "mod.FreeCameraExtras.GlobalFieldOfView")
+        BindSlider(FirstPersonFovSlider, "mod.FreeCameraExtras.FirstPersonFieldOfView")
+        BindSlider(FirstPersonNeckScaleSlider, "mod.FreeCameraExtras.FirstPersonNeckPlugScale")
+        BindSlider(FirstPersonSideLimitSlider, "mod.FreeCameraExtras.FirstPersonSideLookLimit")
+        BindSlider(FirstPersonTurnSpeedSlider, "mod.FreeCameraExtras.FirstPersonTurnSpeed")
         BindNumber(MouseSensitivityBox, "mod.FreeCameraExtras.MouseSensitivity", 0.01, 2.0)
         BindNumber(SmoothingBox, "mod.FreeCameraExtras.Smoothing", 0.0, 95.0, scale:=100)
         BindNumber(MotionSpeedBox, "mod.FreeCameraExtras.MotionSpeed", -20.0, 20.0)
@@ -260,6 +278,7 @@ Partial Public Class FeatureCameraPage
         BindHotkey(OutlineHotkeyBox, "mod.FreeCameraExtras.CharacterOutlineHotkey")
         BindHotkey(PauseWorldHotkeyBox, "mod.WorldPauseToggleHotkey")
         BindHotkey(FreeCameraHotkeyBox, "mod.FreeCameraToggleHotkey")
+        BindHotkey(FirstPersonHotkeyBox, "mod.FreeCameraExtras.FirstPersonHotkey")
         For Each entry In MmdHotkeys
             BindHotkey(HotkeyBoxes(entry.Key), entry.Key)
         Next
@@ -310,6 +329,14 @@ Partial Public Class FeatureCameraPage
             FollowCharacterToggle.IsChecked = IsTrue(extras, "followCharacter")
             GlobalFovToggle.IsChecked = IsTrue(extras, "globalFovEnabled")
             GlobalFieldOfViewSlider.ApplyValue(DesktopRpc.Field(extras, "globalFieldOfView").GetDouble())
+            FirstPersonToggle.IsChecked = IsTrue(extras, "firstPersonEnabled")
+            FirstPersonHotkeyBox.Hotkey = DesktopRpc.ValueText(extras, "firstPersonHotkey")
+            FirstPersonFovSlider.ApplyValue(DesktopRpc.Field(extras, "firstPersonFieldOfView").GetDouble())
+            FirstPersonHideHeadToggle.IsChecked = IsTrue(extras, "firstPersonHideHead")
+            FirstPersonFillNeckToggle.IsChecked = IsTrue(extras, "firstPersonFillNeckHole")
+            FirstPersonNeckScaleSlider.ApplyValue(DesktopRpc.Field(extras, "firstPersonNeckPlugScale").GetDouble())
+            FirstPersonSideLimitSlider.ApplyValue(DesktopRpc.Field(extras, "firstPersonSideLookLimit").GetDouble())
+            FirstPersonTurnSpeedSlider.ApplyValue(DesktopRpc.Field(extras, "firstPersonTurnSpeed").GetDouble())
             MouseLookToggle.IsChecked = IsTrue(extras, "mouseLook")
             MouseInvertYToggle.IsChecked = IsTrue(extras, "mouseInvertY")
             MouseSensitivityBox.Text = NumberText(extras, "mouseSensitivity")
@@ -408,6 +435,15 @@ Partial Public Class FeatureCameraPage
         VmdScaleBox.IsEnabled = free
         VmdFovBiasBox.IsEnabled = free
         VmdLoopToggle.IsEnabled = free
+
+        Dim fp = FirstPersonToggle.IsChecked.GetValueOrDefault()
+        FirstPersonHotkeyBox.IsEnabled = fp
+        FirstPersonFovSlider.IsEnabled = fp
+        FirstPersonHideHeadToggle.IsEnabled = fp
+        FirstPersonFillNeckToggle.IsEnabled = fp AndAlso FirstPersonHideHeadToggle.IsChecked.GetValueOrDefault()
+        FirstPersonNeckScaleSlider.IsEnabled = fp AndAlso FirstPersonHideHeadToggle.IsChecked.GetValueOrDefault() AndAlso FirstPersonFillNeckToggle.IsChecked.GetValueOrDefault()
+        FirstPersonSideLimitSlider.IsEnabled = fp
+        FirstPersonTurnSpeedSlider.IsEnabled = fp
 
         Dim mmd = MmdEnabledToggle.IsChecked.GetValueOrDefault()
         MmdBodyToggle.IsEnabled = mmd

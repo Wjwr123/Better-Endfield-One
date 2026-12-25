@@ -53,6 +53,7 @@ internal static class BePageSchemaBuilder
         if (mod.FreeCameraEnabled) parts.Add("自由视角");
         if (mod.PauseGameInFreeCamera) parts.Add("暂停世界");
         if (mod.FreeCameraExtras.GlobalFovEnabled) parts.Add("全局视野");
+        if (mod.FreeCameraExtras.FirstPersonEnabled) parts.Add("第一人称");
         if (mod.FreeCameraExtras.MmdEnabled) parts.Add("MMD");
         return parts.Count > 0 ? string.Join(" · ", parts) : "未激活子项";
     }
@@ -166,7 +167,15 @@ internal static class BePageSchemaBuilder
                                 new HudFieldSchema { Key = "mod.FreeCameraToggleHotkey", Label = "自由视角热键", Type = "keycap", Value = J(mod.FreeCameraToggleHotkey) },
                                 new HudFieldSchema { Key = "mod.FreeCameraFieldOfView", Label = "视野（FOV）", Type = "slider", Value = J(mod.FreeCameraFieldOfView), Min = 20, Max = 120, Step = 1, Unit = "°" },
                                 new HudFieldSchema { Key = "mod.FreeCameraExtras.GlobalFovEnabled", Label = "修改全局视野", Type = "toggle", Value = J(ex.GlobalFovEnabled) },
-                                new HudFieldSchema { Key = "mod.FreeCameraExtras.GlobalFieldOfView", Label = "全局视野（FOV）", Type = "slider", Value = J(ex.GlobalFieldOfView), Min = 5.0, Max = 150.0, Step = 1.0, Unit = "°" }
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.GlobalFieldOfView", Label = "全局视野（FOV）", Type = "slider", Value = J(ex.GlobalFieldOfView), Min = 5.0, Max = 150.0, Step = 1.0, Unit = "°" },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonEnabled", Label = "启用第一人称视角", Type = "toggle", Value = J(ex.FirstPersonEnabled), Pills = ["实时"] },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonHotkey", Label = "第一人称热键", Type = "keycap", Value = J(ex.FirstPersonHotkey) },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonFieldOfView", Label = "第一人称视野（FOV）", Type = "slider", Value = J(ex.FirstPersonFieldOfView), Min = 20.0, Max = 120.0, Step = 1.0, Unit = "°" },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonHideHead", Label = "隐藏遮挡视线的头部", Type = "toggle", Value = J(ex.FirstPersonHideHead) },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonFillNeckHole", Label = "填补颈部开口", Type = "toggle", Value = J(ex.FirstPersonFillNeckHole) },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonNeckPlugScale", Label = "颈口识别范围", Type = "slider", Value = J(ex.FirstPersonNeckPlugScale), Min = 0.2, Max = 3.0, Step = 0.1 },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonSideLookLimit", Label = "侧看角度上限", Type = "slider", Value = J(ex.FirstPersonSideLookLimit), Min = 30.0, Max = 170.0, Step = 5.0, Unit = "°" },
+                                new HudFieldSchema { Key = "mod.FreeCameraExtras.FirstPersonTurnSpeed", Label = "静止转身速度", Type = "slider", Value = J(ex.FirstPersonTurnSpeed), Min = 30.0, Max = 1080.0, Step = 10.0, Unit = "°/s" }
                             ]
                         },
                         new HudSectionSchema
