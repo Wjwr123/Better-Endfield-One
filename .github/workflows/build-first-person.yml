@@ -97,6 +97,12 @@ jobs:
           key: ${{ runner.os }}-nuget-pip-${{ hashFiles('**/*.csproj', '**/*.vbproj', 'tools/CustomModel/requirements-build.txt') }}
           restore-keys: ${{ runner.os }}-nuget-pip-
 
+      - name: Validate XAML resource dictionaries
+        shell: pwsh
+        run: |
+          python -c "import pathlib, sys, xml.etree.ElementTree as ET; xk = '{http://schemas.microsoft.com/winfx/2006/xaml}Key'; errs = []; [errs.append(f'{p}: duplicate x:Key={k!r}') for p in sorted(pathlib.Path('ui').rglob('*.xaml')) for parent in ET.fromstring(p.read_text(encoding='utf-8-sig')).iter() for seen in [set()] for child in list(parent) for k in [child.attrib.get(xk)] if k is not None and (k in seen or seen.add(k))]; print('\n'.join(errs)) if errs else print('XAML resource dictionary key check passed.'); sys.exit(1 if errs else 0)"
+          if ($LASTEXITCODE -ne 0) { throw "XAML resource dictionary validation failed." }
+
       - name: Run configuration unit tests
         shell: pwsh
         run: |

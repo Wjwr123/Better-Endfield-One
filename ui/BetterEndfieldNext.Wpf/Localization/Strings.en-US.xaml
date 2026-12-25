@@ -66,7 +66,6 @@
     <sys:String x:Key="Loc.Source.白银之城标准（推荐）">Silver Palace Standard (Recommended)</sys:String>
     <sys:String x:Key="Loc.Source.近景特写（贴肩看细节）">Close-Up (Tight Shoulder)</sys:String>
     <sys:String x:Key="Loc.Source.战斗舒展（中近开阔）">Combat Wide (Mid-Close)</sys:String>
-    <sys:String x:Key="Loc.Source.自定义">Custom</sys:String>
     <sys:String x:Key="Loc.Source.越肩视角热键">Over-the-shoulder hotkey</sys:String>
     <sys:String x:Key="Loc.Source.左右肩切换热键">Swap left/right shoulder hotkey</sys:String>
     <sys:String x:Key="Loc.Source.镜头距离">Camera distance</sys:String>
